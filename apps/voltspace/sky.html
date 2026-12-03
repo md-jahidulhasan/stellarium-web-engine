@@ -262,6 +262,7 @@ if (!gl2) {
 
 function setup(s) {
   stel = s;
+  if (q.has('debug')) window.stel = s; // for checking the sky from the browser console
   const core = s.core, base = new URL(DATA, location.href).href;
   core.stars.addDataSource({ url: base + 'stars' });
   core.skycultures.addDataSource({ url: base + 'skycultures/western', key: 'western' });
@@ -269,6 +270,8 @@ function setup(s) {
   core.milkyway.addDataSource({ url: base + 'surveys/milkyway' });
   core.planets.addDataSource({ url: base + 'surveys/sso/moon', key: 'moon' });
   core.planets.addDataSource({ url: base + 'surveys/sso/sun', key: 'sun' });
+  // Planet surface pictures (Solar System Scope, CC BY 4.0): the engine only downloads one when you zoom in on that planet.
+  for (const p of ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) core.planets.addDataSource({ url: base + 'surveys/sso/' + p, key: p });
   core.landscapes.addDataSource({ url: base + 'zero', key: 'zero' }); // the engine's plain ground: no picture is downloaded
   // Labels are ours (see above); the engine still draws stars, planets, lines, pictures and the sky itself.
   core.constellations.labels_visible = false;
