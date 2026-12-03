@@ -113,7 +113,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
         <input type="range" id="time" min="0" max="1439" step="1">
       </div>
       <button type="button" class="btn small" id="vsNow">এখন</button>
-      <button type="button" class="ibtn" id="menuBtn" aria-label="আরও: জায়গা, তারিখ, নাম, রেখা" aria-expanded="false" aria-controls="sheet">☰</button>
+      <button type="button" class="ibtn" id="menuBtn" aria-label="আরও: জায়গা, তারিখ, নাম, স্যাটেলাইট" aria-expanded="false" aria-controls="sheet">☰</button>
     </div>
 
     <div class="sheet" id="sheet" role="dialog" aria-label="আকাশের সেটিং" hidden>
@@ -144,8 +144,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
         <div class="seg" role="group" aria-labelledby="namesLbl">
           <button type="button" data-names="bn" aria-pressed="true">বাংলা</button><button type="button" data-names="en" aria-pressed="false">English</button>
         </div>
-        <label class="check"><input type="checkbox" id="vsLines"> তারামণ্ডলের রেখা</label>
-        <label class="check"><input type="checkbox" id="vsArt"> তারামণ্ডলের ছবি</label>
         <label class="check"><input type="checkbox" id="vsSats" checked> স্যাটেলাইট</label>
       </div>
       <div class="field" id="satField" hidden>
@@ -169,7 +167,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
   <div class="wrap after">
     <p class="eyebrow">ত্রিমাত্রিক আকাশ</p>
     <h1>আকাশটা ঘুরিয়ে দেখুন</h1>
-    <p class="lead">আপনার জায়গা থেকে আকাশ যেমন দেখাবে: টেনে চারদিকে তাকান, দুই আঙুলে বড়-ছোট করুন। নিচের দণ্ডে সময় বদলান; ☰ চাপলে জায়গা, তারিখ, নাম আর তারামণ্ডলের রেখা।</p>
+    <p class="lead">আপনার জায়গা থেকে আকাশ যেমন দেখাবে: টেনে চারদিকে তাকান, দুই আঙুলে বড়-ছোট করুন। নিচের দণ্ডে সময় বদলান; ☰ চাপলে জায়গা, তারিখ, নাম আর স্যাটেলাইট।</p>
     <p class="note">ধীর লাগছে? <a href="/sky/lite/" id="liteLink">হালকা মানচিত্র দেখুন →</a></p>
     <p class="note">দিগন্তের নিচের জিনিসগুলোর নাম হালকা করে লেখা: মাটির ওপারে আছে, এখন দেখা যাবে না। দিগন্তের কাছে, শহরের আলো বা ধোঁয়াশায় অনেক তারা দেখা যায় না; ঢাকার মতো শহরে শুধু উজ্জ্বলগুলো চোখে পড়বে। আকাশ আঁকে <a href="https://github.com/Stellarium/stellarium-web-engine" rel="noopener">Stellarium Web Engine</a> (AGPL-3.0); আমাদের সংস্করণের <a href="https://github.com/md-jahidulhasan/stellarium-web-engine" rel="noopener">সোর্স কোড</a>। তারামণ্ডলের বাংলা নাম বাংলা উইকিপিডিয়া থেকে; <a href="/credits/">কৃতজ্ঞতা ও উৎস</a>।</p>
   </div>
@@ -213,7 +211,7 @@ const nearest = (lat, lon) => {
 
 // ---------- state: from the link, else what this browser used last (shared with the lite map), else Dhaka ----------
 const NIGHT_START = 12 * 60; // the slider runs from noon of the chosen date to noon of the next day
-const S = { lat: 23.81, lon: 90.41, slug: 'dhaka', tz: BD_TZ, date: '', min: 0, names: 'bn', lines: false, art: false };
+const S = { lat: 23.81, lon: 90.41, slug: 'dhaka', tz: BD_TZ, date: '', min: 0, names: 'bn' };
 const setPlace = (p) => { S.slug = p[0]; S.lat = p[5]; S.lon = p[6]; S.tz = BD_TZ; };
 const setCoords = (lat, lon) => {
   S.lat = Math.round(lat * 10) / 10; S.lon = Math.round(lon * 10) / 10; S.slug = null; // about 10 km: same sky, no exact spot kept
@@ -328,9 +326,10 @@ function setup(s) {
   // Planet surface pictures (Solar System Scope, CC BY 4.0): the engine only downloads one when you zoom in on that planet.
   for (const p of ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) core.planets.addDataSource({ url: base + 'surveys/sso/' + p, key: p });
   core.landscapes.addDataSource({ url: base + 'zero', key: 'zero' }); // the engine's plain ground: no picture is downloaded
-  // Labels are ours (see above); the engine still draws stars, planets, lines, pictures and the sky itself.
+  // Labels are ours (see above); the engine draws the stars, planets and the sky itself.
   core.constellations.labels_visible = false;
-  core.constellations.show_only_pointed = false; // all lines and pictures, not just the one in the middle
+  core.constellations.lines_visible = false; // no constellation lines or pictures: the names are enough
+  core.constellations.images_visible = false;
   core.stars.hints_visible = false;
   core.planets.hints_visible = false;
   core.dsos.hints_visible = false;
@@ -398,12 +397,9 @@ function drawLabels() {
   ctx.lineJoin = 'round'; ctx.lineWidth = 3.5;
 
   // In daylight or twilight only the Sun, Moon, planets and directions are named: the stars are not seen.
-  // The lines and pictures go too: drawn on a blue sky they only get in the way.
   const sun = stel.getObj('NAME Sun');
   const dark = !sun || azAlt(sun)[1] < -6 * D2R;
-  core.constellations.lines_visible = S.lines && dark;
-  core.constellations.images_visible = S.art && dark;
-  ctx.strokeStyle = dark ? 'rgba(5,7,15,.92)' : 'rgba(255,255,255,.85)'; // a crisp outline keeps the text readable over stars and lines
+  ctx.strokeStyle = dark ? 'rgba(5,7,15,.92)' : 'rgba(255,255,255,.85)'; // a crisp outline keeps the text readable over the stars
   // A label that would cover one already drawn is left out; the more important kinds are drawn first.
   const taken = [];
   // r: the object's drawn radius in pixels, so the label sits past the edge of a big Sun or Moon.
@@ -673,7 +669,7 @@ function render() {
     const o = stel.core.observer;
     o.latitude = S.lat * D2R; o.longitude = S.lon * D2R; o.elevation = 0;
     o.utc = dt.getTime() / 86400000 + 40587; // Unix ms to MJD
-    lastKey = ''; // lines, pictures and labels follow on the next frame
+    lastKey = ''; // the labels follow on the next frame
   }
   if (S.slug && bySlug.get(S.slug)) {
     const p = bySlug.get(S.slug);
@@ -689,7 +685,7 @@ function render() {
   const { set, rise } = sunTimes();
   $('sunset').textContent = `সূর্যাস্ত ${t(set, S.tz)}`; $('sunrise').textContent = `সূর্যোদয় ${t(rise, S.tz)}`;
   document.querySelectorAll('[data-names]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.names === S.names)));
-  $('vsLines').checked = S.lines; $('vsArt').checked = S.art; $('vsSats').checked = SAT.on;
+  $('vsSats').checked = SAT.on;
   satsChanged();
 
   // The address carries the view, so a link opens the same sky; the lite map link carries it too.
@@ -722,8 +718,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.h
 const head = document.querySelector('.site-head');
 new ResizeObserver(() => document.documentElement.style.setProperty('--headH', head.offsetHeight + 'px')).observe(head);
 document.querySelectorAll('[data-names]').forEach((b) => b.addEventListener('click', () => { S.names = b.dataset.names; render(); }));
-$('vsLines').addEventListener('change', (e) => { S.lines = e.target.checked; render(); });
-$('vsArt').addEventListener('change', (e) => { S.art = e.target.checked; render(); });
 $('zoomIn').addEventListener('click', () => stel && stel.zoomTo(Math.max(stel.core.fov / 1.4, 0.1 * D2R), 0.3)); // 0.1°: close enough to see the ISS's shape
 $('zoomOut').addEventListener('click', () => stel && stel.zoomTo(Math.min(stel.core.fov * 1.4, 120 * D2R), 0.3));
 $('reset').addEventListener('click', () => stel && faceBrightest());
