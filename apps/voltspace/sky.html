@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ত্রিমাত্রিক আকাশ · ভোল্ট স্পেস</title>
+<meta name="description" content="আপনার জেলা বা উপজেলা থেকে আজ রাতের আকাশ যেমন দেখাবে: তারা, তারামণ্ডল, চাঁদ, গ্রহ আর ছায়াপথ, বাংলা নামে। ঘুরিয়ে দেখুন, যেকোনো সময়ের জন্য।">
+<meta property="og:title" content="ত্রিমাত্রিক আকাশ · ভোল্ট স্পেস">
+<meta property="og:description" content="আপনার জায়গা থেকে আজ রাতের আকাশ যেমন দেখাবে, বাংলা নামে।">
+<meta property="og:url" content="https://voltspace.space/sky/">
+<meta property="og:locale" content="bn_BD">
+<meta name="theme-color" content="#05070f">
+<link rel="canonical" href="https://voltspace.space/sky/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2305070f'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='%237c9cff'/%3E%3Cellipse cx='16' cy='16' rx='13.5' ry='4.2' fill='none' stroke='%23f2c66d' stroke-width='1.8' transform='rotate(-25 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+<link rel="modulepreload" href="/assets/sky3d/stellarium-web-engine.js">
+<style>
+.sky-box{position:relative;height:min(78vh,760px);min-height:420px;border-radius:var(--r);overflow:hidden;background:#05070f;border:1px solid var(--line);margin-top:8px}
+.sky-box canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sky{touch-action:none}
+#labels{pointer-events:none}
+.sky-box:fullscreen{border-radius:0;border:0;height:100%}
+.sky-tools{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.sky-tools button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font:600 20px/1 var(--sans);cursor:pointer}
+.sky-tools button:hover{border-color:var(--ink)}
+.sky-tools button[hidden]{display:none}
+.sky-msg{position:absolute;inset:0;z-index:3;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;color:var(--mut);padding:10%;background:rgba(5,7,15,.82)}
+.sky-msg[hidden]{display:none}
+.sky-msg p{max-width:30em}
+.slow{margin-top:10px;font-size:15px;color:var(--mut)}
+.panel3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px 28px;margin-top:18px;align-items:start}
+.field{display:grid;gap:6px}
+.field>span,.field legend{font-size:14px;color:var(--mut)}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:12px;min-height:46px;padding:0 12px}
+.search ul{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);list-style:none;background:#0e1530;border:1px solid var(--line2);border-radius:12px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.search li{padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.search li small{color:var(--dim)}
+.search li[aria-selected=true],.search li:hover{background:rgba(124,156,255,.16)}
+.here{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.place-now{font-family:var(--serif);font-size:22px;line-height:1.3}
+.place-note{font-size:14px;color:var(--mut)}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row2 input[type=date]{flex:1;min-width:150px}
+.when{font-family:var(--serif);font-size:24px;color:var(--gold);line-height:1.3}
+input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:transparent}
+.sunline{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:-6px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;width:max-content}
+.seg button{font:600 15px/1 var(--sans);min-height:40px;padding:0 16px;border:0;background:transparent;color:var(--mut);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#140e00}
+.check{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--gold)}
+.err-inline{color:var(--red);font-size:14px}
+@media (max-width:600px){.sky-box{height:70vh;min-height:360px;margin-inline:-4px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল লেখায় যান</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7.5" fill="#7c9cff"/><ellipse cx="16" cy="16" rx="13.5" ry="4.2" fill="none" stroke="#f2c66d" stroke-width="1.8" transform="rotate(-25 16 16)"/></svg>ভোল্ট স্পেস</a>
+  <nav class="site-nav" aria-label="সাইট"><a href="/sky-info/">আজকের আকাশ</a><a href="/signal/">দ্য সিগন্যাল</a><a href="/about/">আমাদের কথা</a></nav>
+</div></header>
+
+<main id="main" class="wrap">
+  <div class="page-head" style="padding-bottom:12px">
+    <p class="eyebrow">ত্রিমাত্রিক আকাশ</p>
+    <h1>আকাশটা ঘুরিয়ে দেখুন</h1>
+    <p class="lead">আপনার জায়গা থেকে আকাশ যেমন দেখাবে: টেনে চারদিকে তাকান, দুই আঙুলে বড়-ছোট করুন। জায়গা আর সময় বদলে দেখুন।</p>
+  </div>
+
+  <div class="sky-box" id="skyBox">
+    <canvas id="sky" aria-label="ত্রিমাত্রিক আকাশ" role="img"></canvas>
+    <canvas id="labels" aria-hidden="true"></canvas>
+    <div class="sky-tools">
+      <button type="button" id="zoomIn" aria-label="বড় করুন">＋</button>
+      <button type="button" id="zoomOut" aria-label="ছোট করুন">－</button>
+      <button type="button" id="reset" aria-label="সবচেয়ে উজ্জ্বল গ্রহের দিকে ফিরুন" title="উজ্জ্বল গ্রহের দিকে ফিরুন">⟲</button>
+      <button type="button" id="full" aria-label="পুরো পর্দায় দেখুন" title="পুরো পর্দা" hidden>⛶</button>
+    </div>
+    <div class="sky-msg" id="skyMsg"><p>আকাশ আসছে…</p></div>
+  </div>
+  <p class="slow">ধীর লাগছে? <a href="/sky/lite/" id="liteLink">হালকা মানচিত্র দেখুন →</a></p>
+
+  <div class="card panel3">
+    <div class="field">
+      <span id="placeLabel">জায়গা</span>
+      <div class="place-now" id="placeNow" aria-live="polite">—</div>
+      <div class="place-note" id="placeNote"></div>
+      <div class="search">
+        <input id="q" type="search" placeholder="জেলা বা উপজেলা খুঁজুন" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits" aria-labelledby="placeLabel">
+        <ul id="hits" role="listbox" hidden></ul>
+      </div>
+      <div class="here">
+        <button type="button" class="btn ghost small" id="locate">📍 আমার অবস্থান</button>
+        <span class="err-inline" id="locErr" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="field">
+      <span>রাত</span>
+      <div class="row2"><input type="date" id="date" aria-label="তারিখ"></div>
+      <div class="row2">
+        <button type="button" class="btn ghost small" id="prev">← আগের রাত</button>
+        <button type="button" class="btn ghost small" id="next">পরের রাত →</button>
+      </div>
+      <label for="time" style="font-size:14px;color:var(--mut);margin-top:8px">সময়</label>
+      <div class="when" id="when" aria-live="polite">—</div>
+      <input type="range" id="time" min="0" max="1435" step="5">
+      <div class="sunline"><span id="sunset"></span><span id="sunrise"></span></div>
+      <div><button type="button" class="btn small" id="vsNow">এখন</button></div>
+    </div>
+
+    <div class="field">
+      <span id="namesLbl">নাম</span>
+      <div class="seg" role="group" aria-labelledby="namesLbl">
+        <button type="button" data-names="bn" aria-pressed="true">বাংলা</button><button type="button" data-names="en" aria-pressed="false">English</button>
+      </div>
+      <label class="check"><input type="checkbox" id="vsLines" checked> তারামণ্ডলের রেখা</label>
+      <label class="check"><input type="checkbox" id="vsArt"> তারামণ্ডলের ছবি</label>
+    </div>
+  </div>
+
+  <p class="note">দিগন্তের কাছে, শহরের আলো বা ধোঁয়াশায় অনেক তারা দেখা যায় না; ঢাকার মতো শহরে শুধু উজ্জ্বলগুলো চোখে পড়বে। আকাশ আঁকে <a href="https://github.com/Stellarium/stellarium-web-engine" rel="noopener">Stellarium Web Engine</a> (AGPL-3.0); আমাদের সংস্করণের <a href="https://github.com/md-jahidulhasan/stellarium-web-engine" rel="noopener">সোর্স কোড</a>। তারামণ্ডলের বাংলা নাম বাংলা উইকিপিডিয়া থেকে; <a href="/credits/">কৃতজ্ঞতা ও উৎস</a>।</p>
+</main>
+
+<footer class="site-foot"><div class="wrap">
+  <span>ভোল্ট স্পেস · মহাকাশ, বাংলায়</span>
+  <nav aria-label="ফুটার"><a href="/sky-info/">আজকের আকাশ</a><a href="/signal/">দ্য সিগন্যাল</a><a href="/about/">আমাদের কথা</a><a href="/privacy/">গোপনীয়তা</a><a href="/contact/">যোগাযোগ</a><a href="/credits/">কৃতজ্ঞতা</a></nav>
+</div></footer>
+
+<script src="/assets/lib/astronomy.browser.min.js"></script>
+<script src="/assets/sky-common.js"></script>
+<script type="module">
+// This page is free software under the GNU AGPL-3.0, like the engine it drives; a copy lives in our fork of the engine.
+const $ = (id) => document.getElementById(id);
+const skyMsg = $('skyMsg');
+const fail = (why) => {
+  skyMsg.hidden = false;
+  skyMsg.innerHTML = `<p>${why}</p><a class="btn" id="failLite" href="${$('liteLink').getAttribute('href')}">হালকা মানচিত্র দেখুন →</a>`;
+};
+const { A, n, t, store, esc } = window.VS;
+const BD_TZ = 'Asia/Dhaka';
+const D2R = Math.PI / 180;
+const DATA = '/assets/sky3d/data/';
+const LOAD_LIMIT_MS = 30000; // no sky by then: offer the lite map
+
+// ---------- places: [slug, Bangla, English, district Bangla, district English, lat, lon] ----------
+let places = [];
+try { places = await (await fetch('/assets/lite/data/places.json')).json(); } catch { /* search just finds nothing */ }
+const bySlug = new Map(places.map((p) => [p[0], p]));
+const placeName = (p) => p[3] ? `${p[1]}, ${p[3]}` : `${p[1]} জেলা`;
+const nearest = (lat, lon) => {
+  let best = null, bestKm = Infinity;
+  for (const p of places) {
+    const dx = (p[6] - lon) * 111.3 * Math.cos(lat * D2R), dy = (p[5] - lat) * 111.3;
+    const km = Math.hypot(dx, dy);
+    if (km < bestKm) { bestKm = km; best = p; }
+  }
+  return { p: best, km: bestKm };
+};
+
+// ---------- state: from the link, else what this browser used last (shared with the lite map), else Dhaka ----------
+const NIGHT_START = 12 * 60; // the slider runs from noon of the chosen date to noon of the next day
+const S = { lat: 23.81, lon: 90.41, slug: 'dhaka', tz: BD_TZ, date: '', min: 0, names: 'bn', lines: true, art: false };
+const setPlace = (p) => { S.slug = p[0]; S.lat = p[5]; S.lon = p[6]; S.tz = BD_TZ; };
+const setCoords = (lat, lon) => {
+  S.lat = Math.round(lat * 10) / 10; S.lon = Math.round(lon * 10) / 10; S.slug = null; // about 10 km: same sky, no exact spot kept
+  const near = nearest(S.lat, S.lon);
+  S.tz = near.p && near.km < 40 ? BD_TZ : undefined; // outside Bangladesh: the device's own time zone
+};
+const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: S.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const noonOf = (date) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return S.tz === BD_TZ ? new Date(Date.UTC(y, m - 1, d, 12 - 6)) : new Date(y, m - 1, d, 12);
+};
+const at = () => new Date(noonOf(S.date).getTime() + S.min * 60e3);
+const hhmm = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: S.tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+const shiftDate = (date, days) => { const [y, m, d] = date.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10); };
+function sunTimes() {
+  const obs = new A.Observer(S.lat, S.lon, 0), noon = noonOf(S.date);
+  const set = A.SearchRiseSet('Sun', obs, -1, noon, 1), rise = A.SearchRiseSet('Sun', obs, +1, set ? set.date : noon, 1);
+  return { set: set && set.date, rise: rise && rise.date };
+}
+const minOf = (d) => Math.round((d - noonOf(S.date)) / 60e3 / 5) * 5;
+// "Now" belongs to tonight until noon tomorrow; in daylight, open an hour after sunset.
+function goNow() {
+  const now = new Date();
+  S.date = ymd(new Date(now.getTime() - 12 * 3600e3));
+  const { set, rise } = sunTimes();
+  S.min = set && rise && (now < set || now > rise) ? minOf(new Date(set.getTime() + 3600e3)) : minOf(now);
+  S.min = Math.min(Math.max(S.min, 0), 1435);
+}
+
+const q = new URLSearchParams(location.search);
+const saved = (() => { try { return JSON.parse(store.get('lite-place') || 'null'); } catch { return null; } })();
+const linked = bySlug.get(q.get('place') || q.get('city') || '');
+if (linked) setPlace(linked);
+else if (q.has('lat') && q.has('lon') && Number.isFinite(+q.get('lat')) && Number.isFinite(+q.get('lon'))) setCoords(+q.get('lat'), +q.get('lon'));
+else if (saved && saved.slug && bySlug.get(saved.slug)) setPlace(bySlug.get(saved.slug));
+else if (saved && Number.isFinite(saved.lat)) setCoords(saved.lat, saved.lon);
+else if (bySlug.get('dhaka')) setPlace(bySlug.get('dhaka'));
+S.names = (q.get('names') || store.get('lite-names')) === 'en' ? 'en' : 'bn';
+goNow();
+if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) {
+  S.date = q.get('date');
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(q.get('time') || '');
+  if (tm) S.min = ((+tm[1] * 60 + +tm[2] - NIGHT_START + 1440) % 1440);
+  else { const { set } = sunTimes(); S.min = set ? Math.min(minOf(new Date(set.getTime() + 3600e3)), 1435) : 540; }
+}
+
+// ---------- Bangla labels ----------
+// The engine draws text without Bangla letter shaping, so its own labels are off and this page draws them
+// on a canvas laid over the sky, where the browser shapes Bangla properly.
+const PLANETS = [['NAME Sun', 'সূর্য', 'Sun'], ['NAME Moon', 'চাঁদ', 'Moon'], ['NAME Mercury', 'বুধ', 'Mercury'], ['NAME Venus', 'শুক্র', 'Venus'],
+  ['NAME Mars', 'মঙ্গল', 'Mars'], ['NAME Jupiter', 'বৃহস্পতি', 'Jupiter'], ['NAME Saturn', 'শনি', 'Saturn'], ['NAME Uranus', 'ইউরেনাস', 'Uranus'], ['NAME Neptune', 'নেপচুন', 'Neptune']];
+const DSOS = [['M 45', 'কৃত্তিকা', 'Pleiades'], ['M 42', 'কালপুরুষ নীহারিকা', 'Orion Nebula'], ['M 31', 'অ্যান্ড্রোমিডা ছায়াপথ', 'Andromeda Galaxy']];
+const DIRS = [[0, 'উত্তর', 'N'], [90, 'পূর্ব', 'E'], [180, 'দক্ষিণ', 'S'], [270, 'পশ্চিম', 'W']];
+const STYLE = {
+  con: { font: '500 15px "Hind Siliguri", sans-serif', fill: 'rgba(169,188,255,.85)', align: 'center', dx: 0, dy: 0 },
+  star: { font: '14px "Hind Siliguri", sans-serif', fill: '#f6ecd0', align: 'left', dx: 9, dy: -9 },
+  planet: { font: '600 15px "Hind Siliguri", sans-serif', fill: '#f2c66d', align: 'left', dx: 11, dy: -11 },
+  dso: { font: '13px "Hind Siliguri", sans-serif', fill: '#c9b8ff', align: 'left', dx: 10, dy: 12 },
+  dir: { font: '700 17px "Hind Siliguri", sans-serif', fill: '#f2c66d', align: 'center', dx: 0, dy: -14 },
+};
+let labels = []; // { kind, id, bn, en, obj }
+const [conData, starData] = await Promise.all([
+  fetch('/assets/lite/data/constellations.json').then((r) => r.json()).catch(() => ({ features: [] })),
+  fetch('/assets/lite/data/starnames.json').then((r) => r.json()).catch(() => ({})),
+]);
+labels.push(...conData.features.map((f) => ({ kind: 'con', id: `CON western ${f.id}`, bn: f.properties.name, en: f.properties.en })));
+labels.push(...Object.values(starData).map((s) => ({ kind: 'star', id: s.en, bn: s.name, en: s.en })));
+labels.push(...PLANETS.map(([id, bn, en]) => ({ kind: 'planet', id, bn, en })));
+labels.push(...DSOS.map(([id, bn, en]) => ({ kind: 'dso', id, bn, en })));
+
+// ---------- the engine ----------
+const gl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+let stel = null;
+const loadTimer = setTimeout(() => { if (!stel) fail('আকাশ আসতে অনেক সময় লাগছে। ইন্টারনেট ধীর হলে হালকা মানচিত্রটা দেখুন।'); }, LOAD_LIMIT_MS);
+if (!gl2) {
+  clearTimeout(loadTimer);
+  fail('এই ফোন বা ব্রাউজারে ত্রিমাত্রিক আকাশ চলে না (WebGL2 নেই)। হালকা মানচিত্রে একই আকাশ দেখুন।');
+} else {
+  try {
+    const { default: StelWebEngine } = await import('/assets/sky3d/stellarium-web-engine.js');
+    StelWebEngine({
+      wasmFile: new URL('/assets/sky3d/stellarium-web-engine.wasm', location.href).href,
+      canvas: $('sky'),
+      translateFn: (domain, str) => str,
+      onReady: (s) => {
+        clearTimeout(loadTimer);
+        try { setup(s); } catch (e) { console.error(e); fail('আকাশ চালু করা গেল না। হালকা মানচিত্রে একই আকাশ দেখুন।'); }
+      },
+    }).catch?.(() => fail('আকাশ চালু করা গেল না। হালকা মানচিত্রে একই আকাশ দেখুন।'));
+  } catch {
+    clearTimeout(loadTimer);
+    fail('আকাশের ফাইল লোড হয়নি। ইন্টারনেট সংযোগ দেখুন, বা হালকা মানচিত্রে একই আকাশ দেখুন।');
+  }
+}
+
+function setup(s) {
+  stel = s;
+  const core = s.core, base = new URL(DATA, location.href).href;
+  core.stars.addDataSource({ url: base + 'stars' });
+  core.skycultures.addDataSource({ url: base + 'skycultures/western', key: 'western' });
+  core.dsos.addDataSource({ url: base + 'dso' });
+  core.milkyway.addDataSource({ url: base + 'surveys/milkyway' });
+  core.planets.addDataSource({ url: base + 'surveys/sso/moon', key: 'moon' });
+  core.planets.addDataSource({ url: base + 'surveys/sso/sun', key: 'sun' });
+  core.landscapes.addDataSource({ url: base + 'zero', key: 'zero' }); // the engine's plain ground: no picture is downloaded
+  // Labels are ours (see above); the engine still draws stars, planets, lines, pictures and the sky itself.
+  core.constellations.labels_visible = false;
+  core.constellations.show_only_pointed = false; // all lines and pictures, not just the one in the middle
+  core.stars.hints_visible = false;
+  core.planets.hints_visible = false;
+  core.dsos.hints_visible = false;
+  core.cardinals.visible = false;
+  core.time_speed = 0; // the sky stays at the chosen time
+  skyMsg.hidden = true;
+  render();
+  faceBrightest();
+  requestAnimationFrame(drawLabels);
+}
+
+// Unit vector for an object, in a given frame.
+// null while the object has no position yet (its data is still loading).
+const vec = (frame, obj) => {
+  const p = obj.getInfo('radec');
+  if (!p) return null;
+  const v = stel.convertFrame(stel.core.observer, 'ICRF', frame, p);
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+// Observed frame: x points north, y east, z up; so azimuth = atan2(y, x).
+const azAlt = (obj) => { const v = vec('OBSERVED', obj); return v ? [Math.atan2(v[1], v[0]), Math.asin(v[2])] : [0, -1]; };
+
+// Turn toward the brightest planet above the horizon, else face south.
+function faceBrightest() {
+  const core = stel.core;
+  let best = null;
+  for (const id of ['NAME Venus', 'NAME Jupiter', 'NAME Mars', 'NAME Saturn', 'NAME Mercury', 'NAME Moon']) {
+    const o = stel.getObj(id); if (!o) continue;
+    const [az, alt] = azAlt(o), mag = o.getInfo('vmag') ?? 9;
+    if (alt > 8 * D2R && (!best || mag < best.mag)) best = { az, alt, mag };
+  }
+  core.observer.yaw = best ? best.az : Math.PI;
+  core.observer.pitch = best ? Math.min(best.alt, 50 * D2R) * 0.8 : 25 * D2R;
+  core.fov = startFov();
+}
+// A phone held upright gets a narrower view, so the labels are not crowded.
+const startFov = () => ($('skyBox').clientWidth < 600 ? 75 : 100) * D2R;
+
+// The engine's stereographic projection (src/projections/proj_stereographic.c): view vector to CSS pixels.
+function toScreen(v, W, H) {
+  if (!v || v[2] > 0.2) return null; // no position yet, or well behind the viewer
+  const xs = 2 * v[0] / (1 - v[2]), ys = 2 * v[1] / (1 - v[2]);
+  const fov = stel.core.fov, aspect = W / H;
+  const fovy = aspect < 1 ? 4 * Math.atan(Math.tan(fov / 4) / aspect) : fov;
+  const k = 2 * Math.tan(fovy / 4);
+  return [W / 2 + xs / k * H / 2, H / 2 - ys / k * H / 2];
+}
+
+const lc = $('labels'), ctx = lc.getContext('2d');
+let lastKey = '';
+function drawLabels() {
+  requestAnimationFrame(drawLabels);
+  const core = stel.core, obs = core.observer, box = $('skyBox');
+  const W = box.clientWidth, H = box.clientHeight, dpr = devicePixelRatio || 1;
+  for (const l of labels) if (!l.obj) l.obj = stel.getObj(l.id) || null; // some appear only once their data has loaded
+  const found = labels.reduce((k, l) => k + (l.obj ? 1 : 0), 0);
+  const key = [obs.yaw, obs.pitch, core.fov, obs.utc, W, H, S.names, found, document.fonts.status].join();
+  if (key === lastKey) return;
+  lastKey = key;
+  if (lc.width !== Math.round(W * dpr) || lc.height !== Math.round(H * dpr)) { lc.width = Math.round(W * dpr); lc.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.textBaseline = 'middle';
+  ctx.shadowBlur = 4;
+
+  // In daylight or twilight only the Sun, Moon, planets and directions are named: the stars are not seen.
+  // The lines and pictures go too: drawn on a blue sky they only get in the way.
+  const sun = stel.getObj('NAME Sun');
+  const dark = !sun || azAlt(sun)[1] < -6 * D2R;
+  core.constellations.lines_visible = S.lines && dark;
+  core.constellations.images_visible = S.art && dark;
+  ctx.shadowColor = dark ? 'rgba(0,0,0,.9)' : 'rgba(255,255,255,.8)';
+  // A label that would cover one already drawn is left out; the more important kinds are drawn first.
+  const taken = [];
+  const put = (style, text, xy) => {
+    if (!xy || xy[0] < -100 || xy[0] > W + 100 || xy[1] < -40 || xy[1] > H + 40) return;
+    ctx.font = style.font;
+    const w = ctx.measureText(text).width, x = xy[0] + style.dx, y = xy[1] + style.dy;
+    const box = [style.align === 'center' ? x - w / 2 : x, y - 10, w, 20];
+    if (taken.some((b) => box[0] < b[0] + b[2] + 4 && b[0] < box[0] + box[2] + 4 && box[1] < b[1] + b[3] && b[1] < box[1] + box[3])) return;
+    taken.push(box);
+    ctx.fillStyle = dark ? style.fill : '#2a1d00'; ctx.textAlign = style.align;
+    ctx.fillText(text, x, y);
+  };
+  for (const [az, bn, en] of DIRS) {
+    const v = stel.convertFrame(obs, 'OBSERVED', 'VIEW', [Math.cos(az * D2R), Math.sin(az * D2R), 0, 0]);
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    put(STYLE.dir, S.names === 'en' ? en : bn, toScreen([v[0] / l, v[1] / l, v[2] / l], W, H));
+  }
+  for (const kind of ['planet', 'star', 'dso', 'con']) {
+    if (!dark && kind !== 'planet') continue;
+    for (const l of labels) {
+      if (l.kind !== kind || !l.obj) continue;
+      const up = vec('OBSERVED', l.obj);
+      if (!up || up[2] < 0) continue; // below the horizon: behind the ground
+      put(STYLE[kind], S.names === 'en' ? (kind === 'con' ? l.en.toUpperCase() : l.en) : l.bn, toScreen(vec('VIEW', l.obj), W, H));
+    }
+  }
+}
+document.fonts.ready.then(() => { lastKey = ''; });
+
+// ---------- drawing the controls ----------
+const dateIn = $('date'), slider = $('time');
+function render() {
+  const dt = at();
+  if (stel) {
+    const o = stel.core.observer;
+    o.latitude = S.lat * D2R; o.longitude = S.lon * D2R; o.elevation = 0;
+    o.utc = dt.getTime() / 86400000 + 40587; // Unix ms to MJD
+    lastKey = ''; // lines, pictures and labels follow on the next frame
+  }
+  if (S.slug && bySlug.get(S.slug)) {
+    const p = bySlug.get(S.slug);
+    $('placeNow').textContent = placeName(p); $('placeNote').textContent = p[3] ? `${p[2]}, ${p[4]}` : p[2];
+  } else {
+    const near = nearest(S.lat, S.lon);
+    $('placeNow').textContent = 'আপনার অবস্থান';
+    $('placeNote').textContent = near.p && near.km < 40 ? `কাছাকাছি: ${placeName(near.p)}` : `${n(Math.abs(S.lat), 1)}° ${S.lat >= 0 ? 'উত্তর' : 'দক্ষিণ'}, ${n(Math.abs(S.lon), 1)}° ${S.lon >= 0 ? 'পূর্ব' : 'পশ্চিম'} (আপনার ডিভাইসের সময়ে)`;
+  }
+  dateIn.value = S.date; slider.value = S.min;
+  $('when').textContent = `${t(dt, S.tz)} · ${new Intl.DateTimeFormat('bn-BD', { timeZone: S.tz, weekday: 'short', day: 'numeric', month: 'long' }).format(dt)}`;
+  slider.setAttribute('aria-valuetext', $('when').textContent);
+  const { set, rise } = sunTimes();
+  $('sunset').textContent = `সূর্যাস্ত ${t(set, S.tz)}`; $('sunrise').textContent = `সূর্যোদয় ${t(rise, S.tz)}`;
+  document.querySelectorAll('[data-names]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.names === S.names)));
+  $('vsLines').checked = S.lines; $('vsArt').checked = S.art;
+
+  // The address carries the view, so a link opens the same sky; the lite map link carries it too.
+  const u = new URLSearchParams();
+  if (S.slug) u.set('place', S.slug); else { u.set('lat', S.lat); u.set('lon', S.lon); }
+  u.set('date', S.date); u.set('time', hhmm(dt));
+  if (S.names === 'en') u.set('names', 'en');
+  history.replaceState(null, '', `?${u}`);
+  $('liteLink').href = `/sky/lite/?${u}`;
+  if ($('failLite')) $('failLite').href = `/sky/lite/?${u}`;
+  store.set('lite-place', JSON.stringify(S.slug ? { slug: S.slug } : { lat: S.lat, lon: S.lon }));
+  store.set('lite-names', S.names);
+}
+render();
+
+slider.addEventListener('input', () => { S.min = +slider.value; render(); });
+dateIn.addEventListener('change', () => { if (dateIn.value) { S.date = dateIn.value; render(); } });
+$('prev').addEventListener('click', () => { S.date = shiftDate(S.date, -1); render(); });
+$('next').addEventListener('click', () => { S.date = shiftDate(S.date, +1); render(); });
+$('vsNow').addEventListener('click', () => { goNow(); render(); });
+document.querySelectorAll('[data-names]').forEach((b) => b.addEventListener('click', () => { S.names = b.dataset.names; render(); }));
+$('vsLines').addEventListener('change', (e) => { S.lines = e.target.checked; render(); });
+$('vsArt').addEventListener('change', (e) => { S.art = e.target.checked; render(); });
+$('zoomIn').addEventListener('click', () => stel && stel.zoomTo(Math.max(stel.core.fov / 1.4, 1 * D2R), 0.3));
+$('zoomOut').addEventListener('click', () => stel && stel.zoomTo(Math.min(stel.core.fov * 1.4, 120 * D2R), 0.3));
+$('reset').addEventListener('click', () => stel && faceBrightest());
+const box = $('skyBox');
+if (document.fullscreenEnabled && box.requestFullscreen) {
+  $('full').hidden = false;
+  $('full').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen()).catch(() => {}));
+}
+
+// ---------- place search ----------
+const qIn = $('q'), hits = $('hits');
+let found = [], sel = -1;
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9ঀ-৿]/g, '');
+function search() {
+  const k = norm(qIn.value);
+  found = !k ? [] : places
+    .map((p) => { const bn = norm(p[1]), en = norm(p[2]); const s = bn.startsWith(k) || en.startsWith(k) ? 0 : bn.includes(k) || en.includes(k) ? 1 : 9; return [s + (p[3] ? 0.5 : 0), p]; })
+    .filter(([s]) => s < 9).sort((a, b) => a[0] - b[0]).slice(0, 8).map(([, p]) => p);
+  sel = found.length ? 0 : -1;
+  hits.innerHTML = found.map((p, i) => `<li role="option" id="hit${i}" aria-selected="${i === sel}" data-i="${i}">${esc(placeName(p))}<small>${esc(p[2])}</small></li>`).join('');
+  hits.hidden = !found.length; qIn.setAttribute('aria-expanded', String(!!found.length));
+  qIn.setAttribute('aria-activedescendant', sel >= 0 ? `hit${sel}` : '');
+}
+function choose(p) {
+  setPlace(p); qIn.value = ''; hits.hidden = true; qIn.setAttribute('aria-expanded', 'false'); $('locErr').textContent = '';
+  render();
+}
+qIn.addEventListener('input', search);
+qIn.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!found.length) return;
+    e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length;
+    hits.querySelectorAll('li').forEach((li, i) => li.setAttribute('aria-selected', String(i === sel)));
+    qIn.setAttribute('aria-activedescendant', `hit${sel}`);
+  } else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); choose(found[sel]); }
+  else if (e.key === 'Escape') { hits.hidden = true; qIn.setAttribute('aria-expanded', 'false'); }
+});
+hits.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); choose(found[+li.dataset.i]); } });
+qIn.addEventListener('blur', () => setTimeout(() => { hits.hidden = true; qIn.setAttribute('aria-expanded', 'false'); }, 150));
+
+// ---------- my location: stays in this browser, rounded to about 10 km ----------
+$('locate').addEventListener('click', () => {
+  const err = $('locErr');
+  if (!navigator.geolocation) { err.textContent = 'এই ব্রাউজারে অবস্থান পাওয়া যায় না; জায়গার নাম লিখে খুঁজুন।'; return; }
+  err.textContent = 'অবস্থান খোঁজা হচ্ছে…';
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { err.textContent = ''; setCoords(pos.coords.latitude, pos.coords.longitude); render(); },
+    () => { err.textContent = 'অবস্থান পাওয়া যায়নি; জায়গার নাম লিখে খুঁজুন।'; },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+});
+</script>
+</body>
+</html>

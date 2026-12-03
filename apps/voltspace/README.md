@@ -1,0 +1,22 @@
+Volt Space 3D sky
+=================
+
+The 3D sky page of https://voltspace.space/sky/, a Bangla astronomy site.
+It runs this engine unchanged (built from this fork) and draws its own labels
+over the sky, because the engine's text renderer does not shape Bangla.
+
+- `sky.html`: a copy of the live page. It is AGPL-3.0, like the engine.
+- The engine's own labels are turned off; the page projects each object with
+  `convertFrame(..., 'VIEW', ...)` and the stereographic formula of
+  `src/projections/proj_stereographic.c`, then draws text on a 2D canvas.
+- Sky data: the small set in `apps/test-skydata` (stars, deep-sky objects,
+  Milky Way, Sun and Moon, western sky culture), served from voltspace.space.
+
+Build
+-----
+
+    docker run --rm --platform linux/amd64 -v "$PWD:/app" -w /app emscripten/emsdk:1.39.17 \
+      bash -c "pip3 install -q 'scons<4.6' && source /emsdk/emsdk_env.sh && make js-es6"
+
+The output, `build/stellarium-web-engine.js` and `.wasm`, is copied to the
+site's `assets/sky3d/`.
