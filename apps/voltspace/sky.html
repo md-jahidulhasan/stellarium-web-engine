@@ -118,7 +118,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
       <div class="seg" role="group" aria-labelledby="namesLbl">
         <button type="button" data-names="bn" aria-pressed="true">বাংলা</button><button type="button" data-names="en" aria-pressed="false">English</button>
       </div>
-      <label class="check"><input type="checkbox" id="vsLines" checked> তারামণ্ডলের রেখা</label>
+      <label class="check"><input type="checkbox" id="vsLines"> তারামণ্ডলের রেখা</label>
       <label class="check"><input type="checkbox" id="vsArt"> তারামণ্ডলের ছবি</label>
     </div>
   </div>
@@ -164,7 +164,7 @@ const nearest = (lat, lon) => {
 
 // ---------- state: from the link, else what this browser used last (shared with the lite map), else Dhaka ----------
 const NIGHT_START = 12 * 60; // the slider runs from noon of the chosen date to noon of the next day
-const S = { lat: 23.81, lon: 90.41, slug: 'dhaka', tz: BD_TZ, date: '', min: 0, names: 'bn', lines: true, art: false };
+const S = { lat: 23.81, lon: 90.41, slug: 'dhaka', tz: BD_TZ, date: '', min: 0, names: 'bn', lines: false, art: false };
 const setPlace = (p) => { S.slug = p[0]; S.lat = p[5]; S.lon = p[6]; S.tz = BD_TZ; };
 const setCoords = (lat, lon) => {
   S.lat = Math.round(lat * 10) / 10; S.lon = Math.round(lon * 10) / 10; S.slug = null; // about 10 km: same sky, no exact spot kept
