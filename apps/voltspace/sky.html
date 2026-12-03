@@ -14,7 +14,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2305070f'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='%237c9cff'/%3E%3Cellipse cx='16' cy='16' rx='13.5' ry='4.2' fill='none' stroke='%23f2c66d' stroke-width='1.8' transform='rotate(-25 16 16)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@500;600&family=Tiro+Bangla&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="modulepreload" href="/assets/sky3d/stellarium-web-engine.js">
 <style>
@@ -61,6 +61,20 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
 .check{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--gold)}
 .err-inline{color:var(--red);font-size:14px}
+.satcard{position:absolute;left:12px;top:46px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 140px);overflow:auto;z-index:4;padding:0 0 14px;border-radius:18px;border:1px solid var(--line2);background:rgba(10,14,30,.95);box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.satcard[hidden]{display:none}
+.satcard img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.satcard .cap{font-size:12px;color:var(--dim);padding:4px 16px 0}
+.satcard h2{font:600 19px/1.35 var(--sans);margin:10px 48px 6px 16px}
+.satcard p{font-size:14px;color:var(--mut);margin:4px 16px 0}
+.satcard .yes{color:#9be3b5}
+.satcard .x{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:rgba(10,14,30,.8);color:var(--ink);font:600 18px/1 var(--sans);cursor:pointer}
+.slist{list-style:none;display:grid;gap:6px;margin:0;padding:0}
+.slist button{width:100%;text-align:left;font:14px/1.45 var(--sans);color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:8px 12px;cursor:pointer}
+.slist button:hover{border-color:var(--ink)}
+.slist small{display:block;color:var(--mut);font-size:13px}
+.slist .yes{color:#9be3b5}
+.muted{font-size:13px;color:var(--mut)}
 .after{padding-top:clamp(24px,4vw,40px)}
 .after h1{font-size:clamp(28px,4vw,40px);margin:8px 0 10px}
 @media (max-width:640px){
@@ -96,7 +110,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
       <button type="button" class="chip" id="placeBtn" title="জায়গা বদলান" aria-controls="sheet"><span id="placeNow" aria-live="polite">—</span></button>
       <div class="timebox">
         <label class="when" id="when" for="time" aria-live="polite">—</label>
-        <input type="range" id="time" min="0" max="1435" step="5">
+        <input type="range" id="time" min="0" max="1439" step="1">
       </div>
       <button type="button" class="btn small" id="vsNow">এখন</button>
       <button type="button" class="ibtn" id="menuBtn" aria-label="আরও: জায়গা, তারিখ, নাম, রেখা" aria-expanded="false" aria-controls="sheet">☰</button>
@@ -132,7 +146,21 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
         </div>
         <label class="check"><input type="checkbox" id="vsLines"> তারামণ্ডলের রেখা</label>
         <label class="check"><input type="checkbox" id="vsArt"> তারামণ্ডলের ছবি</label>
+        <label class="check"><input type="checkbox" id="vsSats" checked> স্যাটেলাইট</label>
       </div>
+      <div class="field" id="satField" hidden>
+        <span>ISS কখন দেখা যাবে</span>
+        <ul class="slist" id="passes"></ul>
+        <span style="margin-top:6px">এই সময়ে আকাশে</span>
+        <div class="muted" id="satCount"></div>
+        <ul class="slist" id="satNow"></ul>
+        <div class="muted" id="satNote"></div>
+      </div>
+    </div>
+
+    <div class="satcard" id="satCard" role="dialog" aria-labelledby="satTitle" hidden>
+      <button type="button" class="x" id="satClose" aria-label="বন্ধ করুন">✕</button>
+      <div id="satBody"></div>
     </div>
 
     <div class="sky-msg" id="skyMsg"><p>আকাশ আসছে…</p></div>
@@ -212,7 +240,7 @@ function goNow() {
   S.date = ymd(new Date(now.getTime() - 12 * 3600e3));
   const { set, rise } = sunTimes();
   S.min = set && rise && (now < set || now > rise) ? minOf(new Date(set.getTime() + 3600e3)) : minOf(now);
-  S.min = Math.min(Math.max(S.min, 0), 1435);
+  S.min = Math.min(Math.max(S.min, 0), 1439);
 }
 
 const q = new URLSearchParams(location.search);
@@ -229,7 +257,7 @@ if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) {
   S.date = q.get('date');
   const tm = /^(\d{1,2}):(\d{2})$/.exec(q.get('time') || '');
   if (tm) S.min = ((+tm[1] * 60 + +tm[2] - NIGHT_START + 1440) % 1440);
-  else { const { set } = sunTimes(); S.min = set ? Math.min(minOf(new Date(set.getTime() + 3600e3)), 1435) : 540; }
+  else { const { set } = sunTimes(); S.min = set ? Math.min(minOf(new Date(set.getTime() + 3600e3)), 1439) : 540; }
 }
 
 // ---------- Bangla labels ----------
@@ -240,12 +268,18 @@ const PLANETS = [['NAME Sun', 'সূর্য', 'Sun'], ['NAME Moon', 'চা�
 const DSOS = [['M 45', 'কৃত্তিকা', 'Pleiades'], ['M 42', 'কালপুরুষ নীহারিকা', 'Orion Nebula'], ['M 31', 'অ্যান্ড্রোমিডা ছায়াপথ', 'Andromeda Galaxy']];
 const DIRS = [[0, 'উত্তর', 'N'], [90, 'পূর্ব', 'E'], [180, 'দক্ষিণ', 'S'], [270, 'পশ্চিম', 'W']];
 const STYLE = {
-  con: { font: '500 15px "Hind Siliguri", sans-serif', fill: 'rgba(169,188,255,.85)', align: 'center', dx: 0, dy: 0 },
-  star: { font: '14px "Hind Siliguri", sans-serif', fill: '#f6ecd0', align: 'left', dx: 9, dy: -9 },
-  planet: { font: '600 15px "Hind Siliguri", sans-serif', fill: '#f2c66d', align: 'left', dx: 11, dy: -11 },
-  dso: { font: '13px "Hind Siliguri", sans-serif', fill: '#c9b8ff', align: 'left', dx: 10, dy: 12 },
-  dir: { font: '700 17px "Hind Siliguri", sans-serif', fill: '#f2c66d', align: 'center', dx: 0, dy: -14 },
+  con: { font: '500 16px "Noto Sans Bengali", sans-serif', fill: '#b4c4ff', align: 'center', dx: 0, dy: 0 },
+  star: { font: '500 15px "Noto Sans Bengali", sans-serif', fill: '#f6ecd0', align: 'left', dx: 9, dy: -9 },
+  planet: { font: '600 16px "Noto Sans Bengali", sans-serif', fill: '#f2c66d', align: 'left', dx: 11, dy: -11 },
+  dso: { font: '500 14px "Noto Sans Bengali", sans-serif', fill: '#d4c6ff', align: 'left', dx: 10, dy: 12 },
+  dir: { font: '600 17px "Noto Sans Bengali", sans-serif', fill: '#f2c66d', align: 'center', dx: 0, dy: -14 },
+  iss: { font: '600 15px "Noto Sans Bengali", sans-serif', fill: '#ffffff', align: 'left', dx: 9, dy: -9 },
+  sat: { font: '500 13px "Noto Sans Bengali", sans-serif', fill: '#cfdcff', align: 'left', dx: 7, dy: 9 },
+  bd: { font: '600 14px "Noto Sans Bengali", sans-serif', fill: '#8fe3b0', align: 'left', dx: 9, dy: -9 },
 };
+// The labels' font is not used by anything else on the page, so ask for it; the labels redraw once it is here.
+document.fonts.load('500 16px "Noto Sans Bengali"', 'কালপুরুষ').then(() => { lastKey = ''; }).catch(() => {});
+document.fonts.load('600 16px "Noto Sans Bengali"', 'বৃহস্পতি').then(() => { lastKey = ''; }).catch(() => {});
 let labels = []; // { kind, id, bn, en, obj }
 const [conData, starData] = await Promise.all([
   fetch('/assets/lite/data/constellations.json').then((r) => r.json()).catch(() => ({ features: [] })),
@@ -354,14 +388,14 @@ function drawLabels() {
   const W = box.clientWidth, H = box.clientHeight, dpr = devicePixelRatio || 1;
   for (const l of labels) if (!l.obj) l.obj = stel.getObj(l.id) || null; // some appear only once their data has loaded
   const found = labels.reduce((k, l) => k + (l.obj ? 1 : 0), 0);
-  const key = [obs.yaw, obs.pitch, core.fov, obs.utc, W, H, S.names, found, document.fonts.status].join();
+  const key = [obs.yaw, obs.pitch, core.fov, obs.utc, W, H, S.names, found, document.fonts.status, SAT.version].join();
   if (key === lastKey) return;
   lastKey = key;
   if (lc.width !== Math.round(W * dpr) || lc.height !== Math.round(H * dpr)) { lc.width = Math.round(W * dpr); lc.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = 'middle';
-  ctx.shadowBlur = 4;
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3.5;
 
   // In daylight or twilight only the Sun, Moon, planets and directions are named: the stars are not seen.
   // The lines and pictures go too: drawn on a blue sky they only get in the way.
@@ -369,7 +403,7 @@ function drawLabels() {
   const dark = !sun || azAlt(sun)[1] < -6 * D2R;
   core.constellations.lines_visible = S.lines && dark;
   core.constellations.images_visible = S.art && dark;
-  ctx.shadowColor = dark ? 'rgba(0,0,0,.9)' : 'rgba(255,255,255,.8)';
+  ctx.strokeStyle = dark ? 'rgba(5,7,15,.92)' : 'rgba(255,255,255,.85)'; // a crisp outline keeps the text readable over stars and lines
   // A label that would cover one already drawn is left out; the more important kinds are drawn first.
   const taken = [];
   // r: the object's drawn radius in pixels, so the label sits past the edge of a big Sun or Moon.
@@ -385,6 +419,7 @@ function drawLabels() {
     taken.push(box);
     ctx.globalAlpha = below ? 0.45 : 1;
     ctx.fillStyle = dark ? style.fill : '#2a1d00'; ctx.textAlign = style.align;
+    ctx.strokeText(text, x, y);
     ctx.fillText(text, x, y);
     ctx.globalAlpha = 1;
   };
@@ -394,7 +429,8 @@ function drawLabels() {
     const l = Math.hypot(v[0], v[1], v[2]) || 1;
     put(STYLE.dir, S.names === 'en' ? en : bn, toScreen([v[0] / l, v[1] / l, v[2] / l], W, H));
   }
-  for (const kind of ['planet', 'star', 'dso', 'con']) {
+  for (const kind of ['planet', 'sats', 'star', 'dso', 'con']) {
+    if (kind === 'sats') { drawSats(put, W, H, pxPerRad, dark); continue; }
     if (!dark && kind !== 'planet') continue;
     for (const l of labels) {
       if (l.kind !== kind || !l.obj) continue;
@@ -406,6 +442,228 @@ function drawLabels() {
   }
 }
 document.fonts.ready.then(() => { lastKey = ''; });
+
+// ---------- satellites: the ISS, Tiangong, the ~150 brightest, and Bangladesh Satellite-1 ----------
+// Orbits come from /live/sats.json, which a job on our server fetches from CelesTrak once a day.
+// Positions are worked out here, in the browser, with satellite.js.
+const SAT = { on: store.get('sky-sats') !== 'off', lib: null, list: [], fetched: 0, now: [], hit: [], version: 0, passes: null, passFor: '' };
+const ISS_ID = 25544, BD_ID = 43463;
+const SAT_NAMES = { 25544: ['আন্তর্জাতিক মহাকাশ স্টেশন', 'ISS'], 48274: ['তিয়ানগং', 'Tiangong'], 43463: ['বাংলাদেশ স্যাটেলাইট-১', 'Bangladesh Satellite-1'] };
+const OWNERS = { US: 'যুক্তরাষ্ট্র', CIS: 'রাশিয়া (বা সোভিয়েত ইউনিয়ন)', PRC: 'চীন', JPN: 'জাপান', FR: 'ফ্রান্স', ESA: 'ইউরোপীয় মহাকাশ সংস্থা', ARGN: 'আর্জেন্টিনা',
+  ISS: 'কয়েকটি দেশ মিলে', BGD: 'বাংলাদেশ', CA: 'কানাডা', IT: 'ইতালি', IND: 'ভারত', GER: 'জার্মানি', UK: 'যুক্তরাজ্য', SKOR: 'দক্ষিণ কোরিয়া' };
+const KINDS = { PAY: 'স্যাটেলাইট', 'R/B': 'রকেটের ফেলে দেওয়া অংশ: কাজ শেষ, এখনও পৃথিবীকে ঘিরে ঘুরছে', DEB: 'মহাকাশের আবর্জনা' };
+const COMPASS = ['উত্তর', 'উত্তর-পূর্ব', 'পূর্ব', 'দক্ষিণ-পূর্ব', 'দক্ষিণ', 'দক্ষিণ-পশ্চিম', 'পশ্চিম', 'উত্তর-পশ্চিম'];
+const compass = (az) => COMPASS[Math.round(((az / D2R) % 360 + 360) % 360 / 45) % 8];
+const STALE_MS = 3 * 86400e3, NEAR_MS = 10 * 86400e3; // old orbits drift: hide them rather than draw them in the wrong place
+const satName = (s) => SAT_NAMES[s.id] ? SAT_NAMES[s.id][S.names === 'en' ? 1 : 0] : s.name;
+
+async function loadSats() {
+  try {
+    const [lib, data] = await Promise.all([
+      import('/assets/lib/satellite.min.js'),
+      fetch(`/live/sats.json?d=${new Date().toISOString().slice(0, 13)}`).then((r) => (r.ok ? r.json() : null)),
+    ]);
+    if (!data || !Array.isArray(data.sats)) return;
+    SAT.lib = lib; SAT.fetched = Date.parse(data.fetched);
+    SAT.list = data.sats.map((s) => ({ ...s, rec: lib.twoline2satrec(s.l1, s.l2) }));
+    satsChanged();
+  } catch (e) { console.warn('satellites not loaded', e); }
+}
+// Where a satellite is from this place at this moment: azimuth and elevation (radians), distance (km), and more.
+function satLook(s, date) {
+  const L = SAT.lib, pv = L.propagate(s.rec, date);
+  if (!pv || !pv.position) return null;
+  const gmst = L.gstime(date);
+  const look = L.ecfToLookAngles({ latitude: S.lat * D2R, longitude: S.lon * D2R, height: 0 }, L.eciToEcf(pv.position, gmst));
+  return { az: look.azimuth, el: look.elevation, km: look.rangeSat, pos: pv.position, vel: pv.velocity, gmst };
+}
+const sunlit = (pos, date) => SAT.lib.shadowFraction(SAT.lib.sunPos(SAT.lib.jday(date)).rsun, pos) < 0.5;
+function sunAlt(date) {
+  const o = new A.Observer(S.lat, S.lon, 0), eq = A.Equator('Sun', date, o, true, true);
+  return A.Horizon(date, o, eq.ra, eq.dec).altitude;
+}
+// Seen by eye: the sky is dark, the satellite still catches sunlight, it is well up, and it is one of the bright ones.
+const eyeVisible = (s, look, date, dark) => s.id !== BD_ID && dark && look.el > 10 * D2R && sunlit(look.pos, date);
+function satState() {
+  if (!SAT.on) return 'off';
+  if (!SAT.lib) return 'none';
+  if (Date.now() - SAT.fetched > STALE_MS) return 'stale';
+  if (Math.abs(at() - SAT.fetched) > NEAR_MS) return 'far';
+  return 'ok';
+}
+
+// The chosen moment changed (or place, or data): where everything is now, and the lists in the menu.
+function satsChanged() {
+  SAT.version++;
+  const st = satState();
+  $('satField').hidden = st === 'off' || st === 'none';
+  SAT.now = [];
+  if (st !== 'ok') {
+    $('passes').innerHTML = ''; $('satNow').innerHTML = ''; $('satCount').textContent = '';
+    $('satNote').textContent = st === 'stale' ? 'স্যাটেলাইটের তথ্য পুরোনো হয়ে গেছে, তাই এখন দেখানো হচ্ছে না।'
+      : st === 'far' ? 'স্যাটেলাইটের অবস্থান শুধু আজকের আগে-পরে দশ দিনের জন্য দেখানো যায়।' : '';
+    return;
+  }
+  const date = at(), dark = sunAlt(date) < -6;
+  for (const s of SAT.list) {
+    const look = satLook(s, date);
+    if (look && look.el > 0) SAT.now.push({ s, look, seen: eyeVisible(s, look, date, dark) });
+  }
+  SAT.now.sort((a, b) => (b.s.id === ISS_ID) - (a.s.id === ISS_ID) || b.seen - a.seen || b.look.el - a.look.el);
+  const seen = SAT.now.filter((x) => x.seen).length;
+  $('satCount').textContent = `উজ্জ্বল ${n(SAT.list.length)}টি স্যাটেলাইটের মধ্যে এই সময়ে দিগন্তের ওপরে ${n(SAT.now.length)}টি; খালি চোখে দেখার মতো ${n(seen)}টি।`;
+  $('satNow').innerHTML = SAT.now.slice(0, 12).map((x, i) => `<li><button type="button" data-sat="${i}">${esc(satName(x.s))}
+    <small>${compass(x.look.az)} দিকে, ${n(x.look.el / D2R)}° উঁচুতে · ${x.seen ? '<span class="yes">খালি চোখে দেখা যাবে</span>' : 'চোখে দেখা যাবে না'}</small></button></li>`).join('');
+  $('satNote').textContent = `কক্ষপথের তথ্য: CelesTrak, ${new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long' }).format(SAT.fetched)}।`;
+  const forKey = [S.lat, S.lon, SAT.fetched, ymd(new Date())].join();
+  if (SAT.passFor !== forKey) { SAT.passFor = forKey; SAT.passes = null; setTimeout(findPasses, 50); }
+  else showPasses();
+}
+
+// Next times the ISS can be seen from here, over the next ten days: checked every 20 seconds.
+function findPasses() {
+  const iss = SAT.list.find((s) => s.id === ISS_ID);
+  const out = [];
+  if (iss) {
+    let cur = null;
+    const start = Date.now(), STEP = 20e3;
+    for (let tm = start; tm < start + NEAR_MS && out.length < 5; tm += STEP) {
+      const date = new Date(tm), look = satLook(iss, date);
+      const ok = look && look.el > 10 * D2R && sunlit(look.pos, date) && sunAlt(date) < -6;
+      if (ok) {
+        if (!cur) cur = { from: tm, fromAz: look.az, top: look, topAt: tm };
+        if (look.el > cur.top.el) { cur.top = look; cur.topAt = tm; }
+        cur.to = tm; cur.toAz = look.az;
+      } else if (cur) { out.push(cur); cur = null; }
+    }
+    if (cur) out.push(cur);
+  }
+  SAT.passes = out.filter((p) => p.to - p.from >= 60e3);
+  showPasses();
+}
+function showPasses() {
+  if (!SAT.passes) { $('passes').innerHTML = '<li class="muted">হিসাব করা হচ্ছে…</li>'; return; }
+  if (!SAT.passes.length) { $('passes').innerHTML = '<li class="muted">আগামী দশ দিনে এখান থেকে ISS দেখার মতো সুযোগ নেই।</li>'; return; }
+  const today = ymd(new Date()), tomorrow = shiftDate(today, 1);
+  $('passes').innerHTML = SAT.passes.map((p, i) => {
+    const d = new Date(p.from), day = ymd(d);
+    const when = day === today ? 'আজ' : day === tomorrow ? 'কাল' : new Intl.DateTimeFormat('bn-BD', { timeZone: S.tz, day: 'numeric', month: 'long' }).format(d);
+    const mag = -1.3 + 5 * Math.log10(p.top.km / 1000); // the ISS's usual brightness at 1000 km, scaled by distance
+    return `<li><button type="button" data-pass="${i}">${when}, ${t(d, S.tz)} · ${n(Math.max(1, Math.round((p.to - p.from) / 60e3)))} মিনিট
+      <small>${compass(p.fromAz)} থেকে ${compass(p.toAz)} · সবচেয়ে উঁচুতে ${n(p.top.el / D2R)}° · ${mag < -2.5 ? 'খুব উজ্জ্বল' : mag < -1 ? 'উজ্জ্বল' : 'মাঝারি উজ্জ্বল'}</small></button></li>`;
+  }).join('');
+}
+// Turn the view toward a place in the sky.
+function lookAt(az, el, fov) {
+  if (!stel) return;
+  stel.core.observer.yaw = az; stel.core.observer.pitch = Math.min(el, 80 * D2R); if (fov) stel.core.fov = fov;
+}
+$('passes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pass]'); if (!b) return;
+  const p = SAT.passes[+b.dataset.pass], top = new Date(Math.round(p.topAt / 60e3) * 60e3); // the whole minute nearest its highest point
+  S.date = ymd(new Date(top.getTime() - 12 * 3600e3)); S.min = Math.min(Math.max(Math.round((top - noonOf(S.date)) / 60e3), 0), 1439);
+  render(); openSheet(false);
+  const iss = SAT.now.find((x) => x.s.id === ISS_ID);
+  if (iss) lookAt(iss.look.az, iss.look.el, 90 * D2R);
+});
+$('satNow').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-sat]'); if (!b) return;
+  const x = SAT.now[+b.dataset.sat];
+  openSheet(false); lookAt(x.look.az, x.look.el, 40 * D2R); openCard(x);
+});
+$('vsSats').addEventListener('change', (e) => {
+  SAT.on = e.target.checked; store.set('sky-sats', SAT.on ? 'on' : 'off');
+  if (SAT.on && !SAT.lib) loadSats(); else satsChanged();
+  if (!SAT.on) $('satCard').hidden = true;
+});
+if (SAT.on) loadSats();
+
+// The ISS's shape at its true size: a long truss with four pairs of solar wings, and the modules across it.
+// Drawn level: the station's real angle at that moment is not known here.
+function drawISS(x, y, px, alpha) {
+  const u = px / 109; // the truss is about 109 m long
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#c9973a';
+  for (const wx of [-50, -38, 38, 50]) { ctx.fillRect((wx - 5.5) * u, -36 * u, 11 * u, 33 * u); ctx.fillRect((wx - 5.5) * u, 3 * u, 11 * u, 33 * u); }
+  ctx.fillStyle = '#d9dce3';
+  ctx.fillRect(-54.5 * u, -1.5 * u, 109 * u, 3 * u); // truss
+  ctx.fillRect(-3.5 * u, -24 * u, 7 * u, 60 * u); // modules
+  ctx.fillRect(-14 * u, 14 * u, 28 * u, 5 * u); // Kibo, Columbus
+  ctx.fillStyle = '#f4f5f8';
+  for (const rx of [-22, 18]) ctx.fillRect(rx * u, -16 * u, 4 * u, 13 * u); // radiators
+  ctx.restore();
+}
+function drawSats(put, W, H, pxPerRad, dark) {
+  SAT.hit = [];
+  if (satState() !== 'ok') return;
+  const obs = stel.core.observer;
+  for (const x of SAT.now) {
+    const { s, look } = x, ce = Math.cos(look.el);
+    const v = stel.convertFrame(obs, 'OBSERVED', 'VIEW', [ce * Math.cos(look.az), ce * Math.sin(look.az), Math.sin(look.el), 0]);
+    const l = Math.hypot(v[0], v[1], v[2]) || 1, xy = toScreen([v[0] / l, v[1] / l, v[2] / l], W, H);
+    if (!xy || xy[0] < -20 || xy[0] > W + 20 || xy[1] < -20 || xy[1] > H + 20) continue;
+    const iss = s.id === ISS_ID, bd = s.id === BD_ID;
+    const px = iss ? 0.109 / look.km * pxPerRad : 0; // its width on screen
+    let r = 0;
+    if (iss && px > 10) {
+      drawISS(xy[0], xy[1], px, x.seen || !dark ? 1 : 0.4);
+      r = px * 0.5;
+      ctx.font = '500 12px "Noto Sans Bengali", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(238,241,250,.75)';
+      ctx.strokeText('সত্যি মাপে আঁকা; আসল কোণ আলাদা হতে পারে', xy[0], xy[1] + px * 0.4 + 18);
+      ctx.fillText('সত্যি মাপে আঁকা; আসল কোণ আলাদা হতে পারে', xy[0], xy[1] + px * 0.4 + 18);
+    } else {
+      const dot = iss ? 3.6 : bd ? 3 : x.seen ? 2.3 : 1.7;
+      ctx.beginPath(); ctx.arc(xy[0], xy[1], dot, 0, 2 * Math.PI);
+      ctx.fillStyle = bd ? '#8fe3b0' : x.seen ? '#ffffff' : dark ? 'rgba(170,185,220,.55)' : 'rgba(40,50,80,.55)';
+      ctx.fill();
+      if (iss || bd) { ctx.lineWidth = 1.5; ctx.strokeStyle = bd ? 'rgba(143,227,176,.6)' : 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(xy[0], xy[1], dot + 4, 0, 2 * Math.PI); ctx.stroke(); }
+      ctx.lineWidth = 3.5; ctx.strokeStyle = dark ? 'rgba(5,7,15,.92)' : 'rgba(255,255,255,.85)';
+    }
+    SAT.hit.push({ x: xy[0], y: xy[1], r: Math.max(r, 16), sat: x });
+    // Names: the stations and Bangladesh's always; the others when they can be seen, or when zoomed in.
+    if (iss || bd || s.g === 'station' || x.seen || stel.core.fov < 40 * D2R) {
+      put(iss ? STYLE.iss : bd ? STYLE.bd : STYLE.sat, satName(s), xy, r);
+    }
+  }
+}
+
+// ---------- a satellite's card: tap it on the sky, or in the menu's list ----------
+const card = $('satCard');
+function openCard(x) {
+  const { s, look, seen } = x, L = SAT.lib;
+  const height = L.eciToGeodetic(look.pos, look.gmst).height, kmh = Math.hypot(look.vel.x, look.vel.y, look.vel.z) * 3600;
+  const where = `এই সময়ে ${compass(look.az)} দিকে, দিগন্ত থেকে ${n(look.el / D2R)}° উঁচুতে, আপনার থেকে ${n(look.km)} কিমি দূরে।`;
+  const lines = [];
+  if (s.id === ISS_ID) {
+    lines.push(`<img src="/assets/sky3d/img/iss.webp" alt="মহাকাশে আন্তর্জাতিক মহাকাশ স্টেশন, সৌর প্যানেলসহ" width="720" height="480"><div class="cap">ছবি: NASA, ২০১৮ সালে সয়ুজ মহাকাশযান থেকে তোলা</div>`);
+    lines.push(`<h2 id="satTitle">আন্তর্জাতিক মহাকাশ স্টেশন (ISS)</h2>`);
+    lines.push(`<p>পৃথিবী থেকে ${n(height)} কিমি উঁচুতে, ঘণ্টায় ${n(kmh, 0)} কিমি বেগে ছুটছে: প্রায় ৯০ মিনিটে একবার পৃথিবী ঘুরে আসে। সাধারণত ৭ জনের মতো মহাকাশচারী থাকেন।</p>`);
+    lines.push(`<p>${where}</p>`);
+    lines.push(`<p>${seen ? '<span class="yes">এই সময়ে খালি চোখে দেখা যাবে: মিটমিট না করা একটা উজ্জ্বল তারার মতো, ধীরে আকাশ পার হয়।</span>' : 'এই সময়ে চোখে দেখা যাবে না: আকাশ অন্ধকার নয়, বা স্টেশনটা পৃথিবীর ছায়ায়।'}</p>`);
+    lines.push(`<p>খুব কাছে জুম করলে সত্যি মাপে স্টেশনের একটা আঁকা ছবি দেখা যাবে। কখন দেখা যাবে, ☰ মেনুতে আছে।</p>`);
+  } else if (s.id === BD_ID) {
+    lines.push(`<h2 id="satTitle">বাংলাদেশ স্যাটেলাইট-১</h2>`);
+    lines.push(`<p>বাংলাদেশের প্রথম যোগাযোগ স্যাটেলাইট, ২০১৮ সালে পাঠানো (আগের নাম বঙ্গবন্ধু স্যাটেলাইট-১)। ${n(height)} কিমি উঁচুতে পৃথিবীর ঘোরার সাথে একই তালে ঘোরে, তাই বাংলাদেশ থেকে আকাশের একই জায়গায় স্থির থাকে।</p>`);
+    lines.push(`<p>${where}</p><p>এত দূরে যে খালি চোখে বা ছোট দূরবিনে দেখা যায় না; এখানে শুধু জায়গাটা দেখানো হলো।</p>`);
+  } else {
+    lines.push(`<h2 id="satTitle">${esc(satName(s))}</h2>`);
+    lines.push(`<p>${esc(KINDS[s.type] || 'স্যাটেলাইট')}${s.owner ? ` · ${esc(OWNERS[s.owner] || s.owner)}` : ''}${s.launch ? ` · ${n(+s.launch).replace(/,/g, '')} সালে পাঠানো` : ''}</p>`);
+    lines.push(`<p>পৃথিবী থেকে ${n(height)} কিমি উঁচুতে, ঘণ্টায় ${n(kmh)} কিমি বেগে।</p><p>${where}</p>`);
+    lines.push(`<p>${seen ? '<span class="yes">এই সময়ে খালি চোখে দেখা যাবে: অন্ধকার জায়গা থেকে, ধীরে চলা একটা তারার মতো।</span>' : 'এই সময়ে চোখে দেখা যাবে না।'}</p>`);
+  }
+  $('satBody').innerHTML = lines.join('');
+  card.hidden = false;
+}
+$('satClose').addEventListener('click', () => { card.hidden = true; });
+// A tap (not a drag) near a satellite on the sky opens its card.
+let downAt = null;
+$('sky').addEventListener('pointerdown', (e) => { downAt = [e.offsetX, e.offsetY]; });
+$('sky').addEventListener('pointerup', (e) => {
+  if (!downAt || Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) > 6) return;
+  let best = null, bestD = Infinity;
+  for (const h of SAT.hit) { const d = Math.hypot(h.x - e.offsetX, h.y - e.offsetY); if (d < h.r + 6 && d < bestD) { best = h; bestD = d; } }
+  if (best) openCard(best.sat); else card.hidden = true;
+});
 
 // ---------- drawing the controls ----------
 const dateIn = $('date'), slider = $('time');
@@ -431,7 +689,8 @@ function render() {
   const { set, rise } = sunTimes();
   $('sunset').textContent = `সূর্যাস্ত ${t(set, S.tz)}`; $('sunrise').textContent = `সূর্যোদয় ${t(rise, S.tz)}`;
   document.querySelectorAll('[data-names]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.names === S.names)));
-  $('vsLines').checked = S.lines; $('vsArt').checked = S.art;
+  $('vsLines').checked = S.lines; $('vsArt').checked = S.art; $('vsSats').checked = SAT.on;
+  satsChanged();
 
   // The address carries the view, so a link opens the same sky; the lite map link carries it too.
   const u = new URLSearchParams();
@@ -465,7 +724,7 @@ new ResizeObserver(() => document.documentElement.style.setProperty('--headH', h
 document.querySelectorAll('[data-names]').forEach((b) => b.addEventListener('click', () => { S.names = b.dataset.names; render(); }));
 $('vsLines').addEventListener('change', (e) => { S.lines = e.target.checked; render(); });
 $('vsArt').addEventListener('change', (e) => { S.art = e.target.checked; render(); });
-$('zoomIn').addEventListener('click', () => stel && stel.zoomTo(Math.max(stel.core.fov / 1.4, 1 * D2R), 0.3));
+$('zoomIn').addEventListener('click', () => stel && stel.zoomTo(Math.max(stel.core.fov / 1.4, 0.1 * D2R), 0.3)); // 0.1°: close enough to see the ISS's shape
 $('zoomOut').addEventListener('click', () => stel && stel.zoomTo(Math.min(stel.core.fov * 1.4, 120 * D2R), 0.3));
 $('reset').addEventListener('click', () => stel && faceBrightest());
 const box = $('skyBox');
