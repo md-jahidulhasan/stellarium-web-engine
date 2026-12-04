@@ -231,14 +231,21 @@ function sunTimes() {
   const set = A.SearchRiseSet('Sun', obs, -1, noon, 1), rise = A.SearchRiseSet('Sun', obs, +1, set ? set.date : noon, 1);
   return { set: set && set.date, rise: rise && rise.date };
 }
-const minOf = (d) => Math.round((d - noonOf(S.date)) / 60e3 / 5) * 5;
-// "Now" belongs to tonight until noon tomorrow; in daylight, open an hour after sunset.
+const minOf = (d) => Math.round((d - noonOf(S.date)) / 60e3);
+// এখন: the real time now. The slider's night runs noon to noon, so before noon "now" belongs to last night's date.
 function goNow() {
   const now = new Date();
   S.date = ymd(new Date(now.getTime() - 12 * 3600e3));
-  const { set, rise } = sunTimes();
-  S.min = set && rise && (now < set || now > rise) ? minOf(new Date(set.getTime() + 3600e3)) : minOf(now);
-  S.min = Math.min(Math.max(S.min, 0), 1439);
+  S.min = Math.min(Math.max(minOf(now), 0), 1439);
+}
+// Opening the page in daylight shows tonight, an hour after today's sunset; in the dark it shows now.
+function goTonight() {
+  goNow();
+  const { set, rise } = sunTimes(), now = new Date();
+  if (!set || !rise || (now > set && now < rise)) return; // dark now (or no sunset here): stay on now
+  if (now >= rise) { S.date = ymd(now); } // morning after the night: tonight is today's date
+  const tonight = sunTimes().set;
+  if (tonight) S.min = Math.min(Math.max(minOf(new Date(tonight.getTime() + 3600e3)), 0), 1439);
 }
 
 const q = new URLSearchParams(location.search);
@@ -250,7 +257,7 @@ else if (saved && saved.slug && bySlug.get(saved.slug)) setPlace(bySlug.get(save
 else if (saved && Number.isFinite(saved.lat)) setCoords(saved.lat, saved.lon);
 else if (bySlug.get('dhaka')) setPlace(bySlug.get('dhaka'));
 S.names = (q.get('names') || store.get('lite-names')) === 'en' ? 'en' : 'bn';
-goNow();
+goTonight();
 if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) {
   S.date = q.get('date');
   const tm = /^(\d{1,2}):(\d{2})$/.exec(q.get('time') || '');
