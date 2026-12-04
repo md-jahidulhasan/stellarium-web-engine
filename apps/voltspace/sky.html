@@ -238,15 +238,6 @@ function goNow() {
   S.date = ymd(new Date(now.getTime() - 12 * 3600e3));
   S.min = Math.min(Math.max(minOf(now), 0), 1439);
 }
-// Opening the page in daylight shows tonight, an hour after today's sunset; in the dark it shows now.
-function goTonight() {
-  goNow();
-  const { set, rise } = sunTimes(), now = new Date();
-  if (!set || !rise || (now > set && now < rise)) return; // dark now (or no sunset here): stay on now
-  if (now >= rise) { S.date = ymd(now); } // morning after the night: tonight is today's date
-  const tonight = sunTimes().set;
-  if (tonight) S.min = Math.min(Math.max(minOf(new Date(tonight.getTime() + 3600e3)), 0), 1439);
-}
 
 const q = new URLSearchParams(location.search);
 const saved = (() => { try { return JSON.parse(store.get('lite-place') || 'null'); } catch { return null; } })();
@@ -257,7 +248,7 @@ else if (saved && saved.slug && bySlug.get(saved.slug)) setPlace(bySlug.get(save
 else if (saved && Number.isFinite(saved.lat)) setCoords(saved.lat, saved.lon);
 else if (bySlug.get('dhaka')) setPlace(bySlug.get('dhaka'));
 S.names = (q.get('names') || store.get('lite-names')) === 'en' ? 'en' : 'bn';
-goTonight();
+goNow(); // a visit opens on the sky as it is right now
 if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) {
   S.date = q.get('date');
   const tm = /^(\d{1,2}):(\d{2})$/.exec(q.get('time') || '');
@@ -698,7 +689,8 @@ function render() {
   // The address carries the view, so a link opens the same sky; the lite map link carries it too.
   const u = new URLSearchParams();
   if (S.slug) u.set('place', S.slug); else { u.set('lat', S.lat); u.set('lon', S.lon); }
-  u.set('date', S.date); u.set('time', hhmm(dt));
+  // At the time right now, the address carries no time, so reopening it later shows the sky as it is then.
+  if (Math.abs(dt - Date.now()) > 90e3) { u.set('date', S.date); u.set('time', hhmm(dt)); }
   if (S.names === 'en') u.set('names', 'en');
   history.replaceState(null, '', `?${u}`);
   $('liteLink').href = `/sky/lite/?${u}`;
