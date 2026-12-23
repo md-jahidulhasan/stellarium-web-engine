@@ -325,7 +325,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9.5" r="2.6"/></svg>ঢাকা জেলা</span></span><p><b>জায়গা:</b> ম্যাপে চেপে আপনার জেলা বা যেকোনো জায়গা বেছে নিন। ফোনে শুধু 📍 চিহ্নটা থাকে।</p></li>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-slider"></span></span><p><b>সময়:</b> টেনে দেখুন আজ রাতে পরে বা ভোরে আকাশ কেমন হবে।</p></li>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-pill on">এখন</span></span><p><b>এখন:</b> আবার এই মুহূর্তের আকাশে ফিরুন।</p></li>
-              <li><span class="kb-ic" aria-hidden="true"><span class="kb-round">⚙️</span></span><p><b>সেটিং:</b> তারিখ, নামের ভাষা (বাংলা / English), কোন দৃশ্য (ছাদ না হাওর), কোন স্যাটেলাইট দেখাবে।</p></li>
+              <li><span class="kb-ic" aria-hidden="true"><span class="kb-round">⚙️</span></span><p><b>সেটিং:</b> তারিখ, নামের ভাষা (বাংলা / English), কোন দৃশ্য (হাওর, ছাদ বা দৃশ্য ছাড়া), কোন স্যাটেলাইট দেখাবে।</p></li>
             </ul>
           </div>
           <div>
@@ -386,7 +386,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
       <div class="field" id="groundField">
         <span id="groundLbl">দৃশ্য</span>
         <div class="seg" role="group" aria-labelledby="groundLbl">
-          <button type="button" data-ground="roof" aria-pressed="true">ছাদ</button><button type="button" data-ground="haor" aria-pressed="false">হাওর</button>
+          <button type="button" data-ground="haor" aria-pressed="true">হাওর</button><button type="button" data-ground="roof" aria-pressed="false">ছাদ</button><button type="button" data-ground="none" aria-pressed="false">দৃশ্য ছাড়া</button>
         </div>
       </div>
       <div class="field" id="satField" hidden>
@@ -553,7 +553,7 @@ else if (saved && saved.slug && bySlug.get(saved.slug)) setPlace(bySlug.get(save
 else if (saved && Number.isFinite(saved.lat)) setCoords(saved.lat, saved.lon, saved.tz, 0.01);
 else if (bySlug.get('dhaka')) setPlace(bySlug.get('dhaka'));
 S.names = (q.get('names') || store.get('lite-names')) === 'en' ? 'en' : 'bn';
-S.ground = store.get('sky-ground') === 'haor' ? 'haor' : 'roof';
+S.ground = ['roof', 'none'].includes(store.get('sky-ground')) ? store.get('sky-ground') : 'haor';
 goNow(); // a visit opens on the sky as it is right now
 if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) {
   S.date = q.get('date');
@@ -704,10 +704,28 @@ function setup(s) {
 // ---------- the ground: a rooftop or a haor, both made by us and lit by the real Sun and Moon; chosen in the settings ----------
 // Only the chosen one is loaded. Until it is ready, or if it can't run, the one before it stays, or the engine's plain dark ground.
 const GROUNDS = {
-  roof: { file: '/assets/sky-scene.js?v=be4f9670', canvas: 'scene', pictures: { base: '/assets/scenes/roof-' } },
-  haor: { file: '/assets/sky-scene-haor.js?v=92884c52', canvas: 'sceneHaor', pictures: { url: '/assets/scenes/haor.webp?v=b0049bb3' } },
+  roof: { file: '/assets/sky-scene.js?v=dce620df', canvas: 'scene', pictures: { base: '/assets/scenes/roof-' } },
+  haor: { file: '/assets/sky-scene-haor.js?v=c29422c5', canvas: 'sceneHaor', pictures: { url: '/assets/scenes/haor.webp?v=b0049bb3', urlSmall: '/assets/scenes/haor-phone.webp?v=b23291d3' } },
 };
 let ground = '', sceneOn = false, ownDark; // ground: the one on show; sceneOn: it is ready and the chosen place is in Bangladesh
+// How sharply the scenery is drawn, in dots per CSS pixel. A phone starts at 1 and gets sharper only if it keeps up; any device
+// that falls under 30 pictures a second gets less. One that can't manage even the least gets the plain ground instead,
+// and its owner can choose a scene again in the settings.
+const SHARP = [.75, 1, 1.5, 2], smallScreen = Math.min(screen.width, screen.height) < 600;
+const pace = { i: smallScreen ? Math.min(+(store.get('sky-sharp') ?? 1) || 0, 2) : 3, top: smallScreen ? 2 : 3, last: 0, gaps: [], moves: 0, good: 0, bad: 0 };
+function scenePace(now, moved) {
+  const p = pace, gap = now - p.last; p.last = now;
+  if (gap > 1500) { p.gaps = []; p.moves = p.good = p.bad = 0; return SHARP[p.i]; } // the page was hidden, or the scene has just come on
+  p.gaps.push(gap); p.moves += moved;
+  if (p.gaps.length < 24) return SHARP[p.i];
+  const mid = p.gaps.sort((a, b) => a - b)[12], turning = p.moves > 18; p.gaps = []; p.moves = 0;
+  p.good = mid < 21 && turning ? p.good + 1 : 0;
+  p.bad = mid > 34 ? p.bad + 1 : 0;
+  if (p.good > 2 && p.i < p.top) { p.i++; p.good = 0; store.set('sky-sharp', p.i); }
+  else if (p.bad > 1 && p.i > 0) { p.top = --p.i; p.bad = 0; store.set('sky-sharp', p.i); }
+  else if (p.bad > 3 && mid > 50 && !store.get('sky-slow')) { store.set('sky-slow', 1); chooseGround('none'); } // only once: a scene chosen again after this stays
+  return SHARP[p.i];
+}
 let litDay = '', moonLit = 0;
 function sceneState(k) {
   if (!ground) return null;
@@ -721,15 +739,17 @@ function sceneState(k) {
 }
 async function startScene() {
   const k = S.ground, r = GROUNDS[k];
+  if (!r) { ground = ''; if (sceneOn) { sceneOn = false; applySpaceView(); } return; } // no scenery: the engine's plain ground
   if (!inBD()) return; // nobody there would see it: render() starts it when a place in Bangladesh is chosen
   r.tried = true;
   try {
-    r.ready ||= import(r.file).then(({ createScene }) => createScene({ canvas: $(r.canvas), sky: $('sky'), ...r.pictures, state: () => sceneState(k) }));
+    r.ready ||= import(r.file).then(({ createScene }) => createScene({ canvas: $(r.canvas), sky: $('sky'), ...r.pictures, small: smallScreen, pace: scenePace, state: () => sceneState(k) }));
     await r.ready;
     if (S.ground === k) { ground = k; applySpaceView(); } // still the one wanted
   } catch (e) { r.ready = null; console.warn('scenery not loaded', e); }
 }
-document.querySelectorAll('[data-ground]').forEach((b) => b.addEventListener('click', () => { S.ground = b.dataset.ground; store.set('sky-ground', S.ground); render(); if (stel) startScene(); }));
+function chooseGround(k) { S.ground = k; store.set('sky-ground', k); render(); if (stel) startScene(); }
+document.querySelectorAll('[data-ground]').forEach((b) => b.addEventListener('click', () => chooseGround(b.dataset.ground)));
 
 // Unit vector for an object, in a given frame.
 // null while the object has no position yet (its data is still loading).
@@ -1900,7 +1920,7 @@ function render() {
   document.querySelectorAll('[data-names]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.names === S.names)));
   document.querySelectorAll('[data-ground]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ground === S.ground)));
   $('groundField').hidden = !inBD(); // elsewhere there is only the plain ground
-  if (stel && !GROUNDS[S.ground].tried) startScene();
+  if (stel && GROUNDS[S.ground] && !GROUNDS[S.ground].tried) startScene();
   satsChanged();
   refreshObjCard();
   mapSync();

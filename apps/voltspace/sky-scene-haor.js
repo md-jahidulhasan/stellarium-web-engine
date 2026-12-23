@@ -14,8 +14,19 @@ uniform vec3 uAmb, uSunCol, uSkyLow, uSkyHigh, uDeep;
 uniform float uT, uMoonUp, uNight, uMist, uFade, uDusk;
 const float R2D = 57.29578;
 float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }
+uniform sampler2D uNoise; // random numbers made once: each dot holds its own and its three neighbours', so a step of noise costs one look-up, light for a phone
+float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 c = texelFetch(uNoise, ivec2(i) & 255, 0); return mix(mix(c.r, c.g, f.x), mix(c.b, c.a, f.x), f.y); }
 float fbm(vec2 p){ return ns(p)*.5 + ns(p*2.03+7.1)*.3 + ns(p*4.1+3.3)*.2; }
+// The slope of three sizes of ripples; those finer than e, the size of a dot on the water, are smoothed away.
+vec2 slope(vec2 p, float e){
+  vec2 g = vec2(0.); float a = .5, k = 1.;
+  for (int n = 0; n < 3; n++) {
+    vec2 q = p * k + float(n) * 5.2, i = floor(q), f = q - i, u = f*f*(3.-2.*f), du = 6.*f*(1.-f); vec4 c = texelFetch(uNoise, ivec2(i) & 255, 0);
+    g += a * k / (1. + e * e * k * k) * du * vec2(mix(c.g - c.r, c.a - c.b, u.y), mix(c.b - c.r, c.a - c.g, u.x));
+    a *= .62; k *= 2.03;
+  }
+  return g;
+}
 vec2 toScreen(vec3 d){ vec3 v = uM * d; return 2. * v.xy / max(1. - v.z, .02) / uK; }
 // The sky the engine drew, where it is on screen; else a plain gradient.
 vec3 sky(vec3 d, float lod){
@@ -75,12 +86,10 @@ void main(){
     vec2 w = d.xy / max(length(d.xy), 1e-4) * dist;
     float calm = 1. / (1. + dist * .035), e = .06 + dist * .012;
     vec2 m = w * vec2(1.15, .8); float t = uT * .35;
-    float n0 = fbm(m + vec2(t, t * .6)) + .45 * fbm(m * .31 - vec2(t * .4, -t * .2));
-    float nx = fbm(m + vec2(e, 0) + vec2(t, t * .6)) + .45 * fbm((m + vec2(e, 0)) * .31 - vec2(t * .4, -t * .2));
-    float ny = fbm(m + vec2(0, e) + vec2(t, t * .6)) + .45 * fbm((m + vec2(0, e)) * .31 - vec2(t * .4, -t * .2));
+    vec2 sl = slope(m + vec2(t, t * .6), e) + .14 * slope(m * .31 - vec2(t * .4, -t * .2), e * .31);
     float breeze = smoothstep(.35, .75, fbm(w * .02 + uT * .01));
     float amp = (.012 + .03 * breeze) * mix(.35, 1., calm);
-    vec3 nrm = normalize(vec3(-(nx - n0) / e * amp, -(ny - n0) / e * amp, 1.));
+    vec3 nrm = normalize(vec3(-sl * amp, 1.));
     vec3 r = reflect(d, nrm); r.z = max(r.z, .0015); r = normalize(r);
     float ralt = asin(r.z) * R2D, raz = atan(r.y, r.x) * R2D; raz = raz < 0. ? raz + 360. : raz;
     vec3 mir = sky(r, 1.1 + breeze * 1.2 + 1.5 * smoothstep(.08, .3, dip)); mir = mix(mir, DARK, darkAmt(ralt) * (1. - smoothstep(.34, .60, max(mir.r, max(mir.g, mir.b))))); mir += mir * mir * (1. - mir) * uNight * 2.4; // the stars' mirror images, a little brighter than real
@@ -140,38 +149,48 @@ const smooth = (a, b, v) => { const t = Math.min(Math.max((v - a) / (b - a), 0),
 const dir = ([az, alt]) => [Math.cos(alt) * Math.cos(az), Math.cos(alt) * Math.sin(az), Math.sin(alt)];
 
 // state(): null while there is nothing to draw, else { m: the three observed axes in the view frame, fov, W, H, sun, moon, moonLit }
-export async function createScene({ canvas, sky, url, state }) {
+export async function createScene({ canvas, sky, url, urlSmall, small, pace, state }) {
   const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   if (!gl) throw new Error('no WebGL2');
-  const img = new Image(); img.src = url; await img.decode();
+  // Unpacked in the background where the browser can, so the page does not hang
+  const load = async (src, premultiplyAlpha) => {
+    try { const r = await fetch(src); if (!r.ok) throw new Error(src); return await createImageBitmap(await r.blob(), { premultiplyAlpha, colorSpaceConversion: 'none' }); }
+    catch { const i = new Image(); i.src = src; await i.decode(); return i; }
+  };
+  const half = small || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 8192, img = await load(half ? urlSmall : url, 'none'); // half the size: a quarter of the memory
   const pr = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); gl.attachShader(pr, sh); }
-  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); gl.attachShader(pr, sh); }
+  gl.linkProgram(pr);
+  // A cheap phone can take seconds over this: let it work in the background where it can, so the page does not hang
+  const later = gl.getExtension('KHR_parallel_shader_compile');
+  while (later && !gl.isContextLost() && !gl.getProgramParameter(pr, later.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 50));
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || gl.getAttachedShaders(pr).map((sh) => gl.getShaderInfoLog(sh)).join());
   gl.useProgram(pr);
   const U = {}; for (let i = 0, c = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i < c; i++) { const { name } = gl.getActiveUniform(pr, i); U[name] = gl.getUniformLocation(pr, name); }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const texture = (unit, wrapS) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapS); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t; };
-  texture(0, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, 2);
-  const small = Math.min(1, gl.getParameter(gl.MAX_TEXTURE_SIZE) / img.width);
-  let src = img; if (small < 1) { src = document.createElement('canvas'); src.width = img.width * small; src.height = img.height * small; src.getContext('2d').drawImage(img, 0, 0, src.width, src.height); }
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
+  texture(0, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LOD, half ? 1 : 2);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); img.close?.(); gl.generateMipmap(gl.TEXTURE_2D);
+  const rnd = new Uint8Array(65536).map(() => Math.random() * 256), four = new Uint8Array(262144);
+  for (let i = 0; i < 65536; i++) { const x = i & 255, y = i >> 8, X = (x + 1) & 255, Y = ((y + 1) & 255) << 8; four.set([rnd[i], rnd[(y << 8) + X], rnd[Y + x], rnd[Y + X]], i * 4); }
+  texture(4, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, four);
   texture(1, gl.CLAMP_TO_EDGE);
   const copy = document.createElement('canvas'), cc = copy.getContext('2d', { alpha: false });
-  gl.uniform1i(U.uScene, 0); gl.uniform1i(U.uSky, 1);
+  gl.uniform1i(U.uScene, 0); gl.uniform1i(U.uSky, 1); gl.uniform1i(U.uNoise, 4);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let shown = false, lastDraw = 0, lastCopy = 0, lastKey = '';
   function frame(now) {
     requestAnimationFrame(frame);
     const st = state();
     if (!st) { if (shown) { canvas.style.opacity = 0; shown = false; } return; }
-    const key = [...st.m.flat(), st.fov, st.W, st.H, st.sun[1].toFixed(4), st.moon[1].toFixed(4)].join(), moved = key !== lastKey;
-    if (!moved && (still.matches || now - lastDraw < 32)) return; // nothing turned: 30 pictures a second are plenty for ripples
+    const key = [...st.m.flat(), st.fov, st.W, st.H, st.sun[1].toFixed(4), st.moon[1].toFixed(4)].join(), moved = key !== lastKey, sharp = pace(now, moved);
+    if (!moved && (still.matches || now - lastDraw < (small ? 64 : 32))) return; // nothing turned: a few pictures a second are plenty for ripples, and save the battery
     lastKey = key; lastDraw = now;
-    const res = Math.min(devicePixelRatio || 1, 2), w = Math.round(st.W * res), h = Math.round(st.H * res);
+    const res = Math.min(devicePixelRatio || 1, sharp), w = Math.round(st.W * res), h = Math.round(st.H * res);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
     if (moved || now - lastCopy > 400) { // the engine has just drawn this same frame, so its picture can be read
-      lastCopy = now; const f = Math.min(1, 1024 / Math.max(st.W, st.H)); copy.width = Math.round(st.W * f); copy.height = Math.round(st.H * f);
+      lastCopy = now; const f = Math.min(1, sharp, 1024 / Math.max(st.W, st.H)); copy.width = Math.round(st.W * f); copy.height = Math.round(st.H * f);
       cc.drawImage(sky, 0, 0, copy.width, copy.height);
       gl.activeTexture(gl.TEXTURE1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, copy); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
     }
