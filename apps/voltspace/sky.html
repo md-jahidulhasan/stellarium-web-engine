@@ -1950,8 +1950,8 @@ $('satBody').addEventListener('click', (e) => {
   zoomToSat({ s, look, seen: eyeVisible(s, look, dt, sunAlt(dt) < -6) }, false);
 });
 // A tap (not a drag) near a satellite on the sky opens its card; dragging cancels auto-follow.
-let downAt = null;
-$('sky').addEventListener('pointerdown', (e) => { downAt = [e.offsetX, e.offsetY]; });
+let downAt = null, pinched = false; // two fingers on the sky are a zoom, never a tap
+$('sky').addEventListener('pointerdown', (e) => { downAt = [e.offsetX, e.offsetY]; pinched = !e.isPrimary; });
 $('sky').addEventListener('pointermove', (e) => {
   if (downAt && pickedObj && pickedObj.follow && Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) > 5) pickedObj.follow = false;
   if (downAt && followSatId && Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) > 5) {
@@ -1961,7 +1961,7 @@ $('sky').addEventListener('pointermove', (e) => {
   }
 });
 $('sky').addEventListener('pointerup', (e) => {
-  if (!downAt || Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) > 6) return;
+  if (!downAt || pinched || Math.hypot(e.offsetX - downAt[0], e.offsetY - downAt[1]) > 6) return;
   let best = null, bestD = Infinity;
   for (const h of SAT.hit) { const d = Math.hypot(h.x - e.offsetX, h.y - e.offsetY); if (d < h.r + 6 && d < bestD) { best = h; bestD = d; } }
   if (best) { followSatId = 0; openCard(best.sat); return; }
@@ -1974,7 +1974,8 @@ $('sky').addEventListener('pointerup', (e) => {
     if (hitD < Infinity && score < plD) { pl = h; plD = score; }
   }
   if (pl) { pickObj(pl.l, false); return; }
-  if (!pickedObj) { hideSel(); followSatId = 0; dismissedZoomSatId = activeSatId; }
+  dropSel(); // a star without a card, or empty sky: an open card would seem to be about what was tapped
+  lastKey = '';
 });
 
 // ---------- drawing the controls ----------
