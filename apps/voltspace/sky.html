@@ -25,6 +25,7 @@
 <script src="/assets/theme.js?v=0cdd5ed2"></script>
 <script src="/assets/share.js?v=bd6ecfa6" data-page data-text="বাংলায় ত্রিমাত্রিক আকাশ: নিজের জায়গার আকাশ ঘুরিয়ে দেখুন, তারা আর গ্রহ চিনুন।" defer></script>
 <link rel="modulepreload" href="/assets/sky3d/stellarium-web-engine.js?v=9fe46892">
+<link rel="preload" as="fetch" crossorigin href="/assets/sky3d/stellarium-web-engine.wasm?v=0cd895e2">
 <style>
 /* Layout B: the sky fills the screen under the header; the controls float over it; the words come after. */
 .sky-box{position:relative;height:calc(100vh - var(--headH,64px));height:calc(100svh - var(--headH,64px));min-height:380px;overflow:hidden;background:#05070f;border-bottom:1px solid var(--line)}
@@ -109,6 +110,9 @@
 .chip .pin svg{width:17px;height:17px}
 .sky-msg{position:absolute;inset:0;z-index:6;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;color:var(--mut);padding:10%;background:rgba(5,7,15,.82)}
 .sky-msg[hidden]{display:none}
+.sky-msg.wait{background:linear-gradient(#04070f,#0c1322);transition:opacity .7s;place-items:end center;align-content:end;padding:0 16px max(12%,84px)}
+.sky-msg.wait p{position:relative;color:#eef1fa;text-shadow:0 0 6px #000,0 1px 10px #000}
+.sky-msg.leave{opacity:0;pointer-events:none}
 .sky-msg p{max-width:30em}
 .field{display:grid;gap:8px}
 .field>span,.field legend{font-size:14px;color:var(--mut)}
@@ -168,6 +172,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
   .find-pop{left:8px;top:8px;width:calc(100% - 16px)}
 }
 .satcard img{display:block;width:100%;height:120px;object-fit:cover;background:#05070f}
+.satcard img.tall{height:150px}
 .satcard .cap{font-size:11.5px;line-height:1.38;color:var(--dim);padding:4px 16px 0}
 .satcard h2{font:600 19px/1.35 var(--sans);margin:10px 16px 6px 16px}
 .satcard h2:first-child{margin-top:12px;padding-right:84px}
@@ -221,6 +226,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
   .satcard.dso-open .sat-actions{margin:6px 14px 0}
   .satcard.dso-open .sat-zbtn{padding:6px 13px;font-size:12.5px}
   .satcard img{height:80px}
+  .satcard img.tall{height:118px}
 }
 [data-theme="day"] .hud-pill,[data-theme="day"] .sky-bar,[data-theme="day"] .sheet,[data-theme="day"] .satcard,[data-theme="day"] .satcard .x{background:rgba(255,255,255,.94);color:var(--ink)}
 [data-theme="day"] .view-grp{background:rgba(255,255,255,.94)}
@@ -426,7 +432,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
       <button type="button" class="sat-mini-x" id="satMiniClose" aria-label="বাছাই বন্ধ করুন" title="বন্ধ করুন">✕</button>
     </div>
 
-    <div class="sky-msg" id="skyMsg"><p>আকাশ আসছে…</p></div>
+    <div class="sky-msg wait" id="skyMsg"><canvas id="skyWait" aria-hidden="true"></canvas><p role="status">চন্দ্র, সূর্য, গ্রহ-তারার খোঁজ চলছে…</p></div>
     <div class="sky-intro" id="skyIntro" role="status" aria-live="polite" hidden></div>
     <button type="button" class="turn-on" id="turnOn" hidden></button>
     <div class="tilt-up" id="tiltUp" role="status" aria-live="polite" hidden><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg><button type="button" id="tiltBtn"><b>আকাশ ওপরে</b><span id="tiltTxt">ফোনটা একটু ওপরে তুলুন</span></button></div>
@@ -449,6 +455,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
 
 <script src="/assets/lib/astronomy.browser.min.js?v=f41139a8"></script>
 <script src="/assets/sky-common.js?v=173e445e"></script>
+<script src="/assets/wait.js?v=a8e977a1"></script>
+<script src="/assets/sky-wait.js?v=f5f52aea"></script>
 <script type="module">
 import { drawBDSat as drawBDSatOn } from '/assets/bd1-draw.js?v=1f7781a1';
 import { satMedia as resolveSatMedia } from '/assets/sat-media.js?v=bbe9b3e1';
@@ -457,7 +465,8 @@ import { createCompassController, isPhone, paintRotateButton } from '/assets/sky
 const $ = (id) => document.getElementById(id);
 const skyMsg = $('skyMsg');
 const fail = (why) => {
-  skyMsg.hidden = false;
+  window.skyWait.stop();
+  skyMsg.className = 'sky-msg'; skyMsg.hidden = false;
   skyMsg.innerHTML = `<p>${why}</p><a class="btn" id="failLite" href="${$('liteLink').getAttribute('href')}">হালকা মানচিত্র দেখুন →</a>`;
 };
 const { A, n, t, store, esc } = window.VS;
@@ -566,6 +575,8 @@ if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) {
   else { const { set } = sunTimes(); S.min = set ? Math.min(minOf(new Date(set.getTime() + 3600e3)), 1439) : 540; }
   simMs = noonOf(S.date).getTime() + S.min * 60e3;
 }
+// The place and time are known: until the engine is here, show where the bright stars, the Moon, the Sun and the planets are.
+try { window.skyWait.set('page'); window.skyWait.start($('skyWait'), { lat: S.lat, lon: S.lon, date: at(), fov: $('skyBox').clientWidth < 600 ? 75 : 115 }); } catch (e) { console.warn('no waiting picture', e); }
 
 // ---------- Bangla labels ----------
 // The engine draws text without Bangla letter shaping, so its own labels are off and this page draws them
@@ -610,6 +621,16 @@ const PROBES = [
     p: [40.11291327878839, -61.30038272551602, -125.0034204611036], v: [2.433362716461080e-3, -2.346563752741408e-3, -8.140459840759416e-3],
     about: '১৯৭৭ সালে পাঠানো। বৃহস্পতি, শনি, ইউরেনাস আর নেপচুন, চারটি গ্রহই কাছ থেকে দেখেছে। ২০১৮ সালে তারাদের মাঝের মহাকাশে ঢুকেছে। বাংলাদেশ থেকে সবসময় দিগন্তের খুব কাছে থাকে।' },
 ];
+// Zoomed in, NASA's drawing of the craft stands at its place. Fetched the first time it is needed.
+let craftPic = null;
+function craftHeight(fov, H) { // in pixels: nothing wider than 20°, full size from 5° on
+  const k = Math.min(1, Math.max(0, (20 * D2R - fov) / (15 * D2R)));
+  return k ? 56 + (Math.min(210, H * 0.32) - 56) * k : 0;
+}
+function craftReady() {
+  if (!craftPic) { craftPic = new Image(); craftPic.onload = () => { lastKey = ''; }; craftPic.src = '/assets/sky3d/voyager-craft.webp?v=ac618a1d'; }
+  return craftPic.complete && craftPic.naturalWidth > 0;
+}
 const PROBE_FROM = Date.UTC(2010, 0, 1), PROBE_TO = Date.UTC(2050, 0, 1), PROBE_DAY0 = Date.UTC(2027, 0, 1);
 // Answers the page's questions the way the engine's own objects do.
 function probeObj(p) {
@@ -663,8 +684,17 @@ if (!gl2) {
 } else {
   try {
     const { default: StelWebEngine } = await import('/assets/sky3d/stellarium-web-engine.js?v=9fe46892');
+    window.skyWait.set('engine');
+    const wasmFile = new URL('/assets/sky3d/stellarium-web-engine.wasm?v=0cd895e2', location.href).href, realFetch = window.fetch;
+    // The engine downloads its biggest file itself: count that one on its way. 1199293 is the file's size.
+    window.fetch = (u, o) => {
+      if (u !== wasmFile) return realFetch(u, o);
+      window.fetch = realFetch;
+      return realFetch(u, o).then((r) => { if (!r.ok) throw new Error(`sky engine: ${r.status}`); return window.skyWait.count('wasm', r, 1199293); })
+        .catch((e) => { clearTimeout(loadTimer); fail('আকাশের ফাইল লোড হয়নি। ইন্টারনেট সংযোগ দেখুন, বা হালকা মানচিত্রে একই আকাশ দেখুন।'); throw e; });
+    };
     StelWebEngine({
-      wasmFile: new URL('/assets/sky3d/stellarium-web-engine.wasm?v=0cd895e2', location.href).href,
+      wasmFile,
       canvas: $('sky'),
       translateFn: (domain, str) => str,
       onReady: (s) => {
@@ -725,12 +755,11 @@ function setup(s) {
   core.dsos.hints_visible = false;
   core.cardinals.visible = false;
   core.time_speed = 0; // the sky stays at the chosen time
-  skyMsg.hidden = true;
+  uncover();
   render();
   faceBrightest();
   applySpaceView();
   requestAnimationFrame(drawLabels);
-  requestAnimationFrame(startIntro);
   setTimeout(loadHint, 0);
   startScene();
   loadComets();
@@ -741,6 +770,21 @@ function setup(s) {
 let STAR_INFO = {};
 function loadStarInfo() {
   fetch('/assets/sky3d/stars-info.json?v=5c5da2ad').then((r) => r.json()).then((d) => { STAR_INFO = d.stars; lastKey = ''; }).catch((e) => console.warn('star cards not loaded', e));
+}
+
+// The waiting picture stays until the engine's own stars are here (they come a moment after it), then fades from in front of them.
+async function uncover() {
+  skyMsg.style.pointerEvents = 'none';
+  const w = window.skyWait, t0 = performance.now(), names = labels.filter((l) => l.kind === 'star');
+  w.set('wasm');
+  for (; performance.now() - t0 < 4000; await new Promise((ok) => setTimeout(ok, 60))) {
+    const sun = stel.getObj('NAME Sun');
+    if ((sun && azAlt(sun)[1] > -3 * D2R) || names.some((l) => (l.obj ||= stel.getObj(l.id) || null))) break; // no stars to wait for by day
+  }
+  w.set('stars');
+  requestAnimationFrame(startIntro);
+  skyMsg.classList.add('leave');
+  setTimeout(() => { if (!skyMsg.classList.contains('leave')) return; skyMsg.hidden = true; w.stop(); }, 750);
 }
 
 // ---------- comets: the engine draws them, from /live/comets.json, which a job on our server makes once a day ----------
@@ -832,15 +876,10 @@ const azAlt = (obj) => { const v = vec('OBSERVED', obj); return v ? [Math.atan2(
 // Turn toward the brightest planet above the horizon, else face south.
 function faceBrightest() {
   const core = stel.core;
-  let best = null;
-  for (const id of ['NAME Venus', 'NAME Jupiter', 'NAME Mars', 'NAME Saturn', 'NAME Mercury', 'NAME Moon']) {
-    const o = stel.getObj(id); if (!o) continue;
-    const [az, alt] = azAlt(o), mag = o.getInfo('vmag') ?? 9;
-    if (alt > 8 * D2R && (!best || mag < best.mag)) best = { az, alt, mag };
-  }
-  // Face the brightest planet (south when none is up), but always at the same height, so the horizon sits in the
+  const t = introTarget(), best = t && t.kind !== 'star' && azAlt(t.l.obj); // the same one the day's first glide goes to
+  // Face the brightest planet, or the Moon (south when none is up), but always at the same height, so the horizon sits in the
   // same place, nearly straight, every visit. 115° wide at 24° up shows the sky to about 80° high, so the planet is in view.
-  core.observer.yaw = best ? best.az : Math.PI;
+  core.observer.yaw = best ? best[0] : Math.PI;
   core.observer.pitch = 24 * D2R;
   core.fov = startFov();
 }
@@ -1127,7 +1166,7 @@ function drawLabels(rafTime = performance.now()) {
   }
   if (pickedObj && pickedObj.obj) {
     const xy = toScreen(vec('VIEW', pickedObj.obj), W, H);
-    if (xy) drawReticle(xy[0], xy[1], pickedObj.kind === 'planet' ? (pickedObj.obj.getInfo('radius') || 0) * pxPerRad : 4, dark);
+    if (xy && !(pickedObj.kind === 'probe' && craftHeight(core.fov, H) && craftReady())) drawReticle(xy[0], xy[1], pickedObj.kind === 'planet' ? (pickedObj.obj.getInfo('radius') || 0) * pxPerRad : 4, dark);
   }
   const photoRadii = syncDsoPhotos(W, H, pxPerRad, dark);
   const starZoom = core.fov / ((W < 600 ? 75 : 115) * D2R);
@@ -1156,7 +1195,7 @@ function drawLabels(rafTime = performance.now()) {
         if (kind === 'comet' && l.obj.getInfo('vmag') > 10) continue;
       }
       if (sceneOn && !spaceView && up[2] < -0.01 && l !== pickedObj) continue; // the roof is solid ground: no names on it
-      const r = kind === 'planet' ? (l.obj.getInfo('radius') || 0) * pxPerRad : (photoRadii.get(l.id) || 0);
+      let r = kind === 'planet' ? (l.obj.getInfo('radius') || 0) * pxPerRad : (photoRadii.get(l.id) || 0);
       const xy = toScreen(vec('VIEW', l.obj), W, H);
       if (kind === 'comet' && xy) { // the engine draws only a point: add the soft glow of gas and dust, about 1.2 lakh km around it, at its true size
         const m = l.obj.getInfo('vmag'), p = l.obj.getInfo('radec'), glow = 120000 / AU_KM / Math.hypot(p[0], p[1], p[2]) * pxPerRad;
@@ -1166,7 +1205,19 @@ function drawLabels(rafTime = performance.now()) {
           ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(xy[0], xy[1], glow, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
         }
       }
-      if (kind === 'probe' && xy) { // nothing can show the craft itself: a thin ring marks only its place
+      const craftH = kind === 'probe' && xy && xy[0] > -60 && xy[0] < W + 60 && xy[1] > -110 && xy[1] < H + 110 ? craftHeight(core.fov, H) : 0;
+      if (craftH && craftReady()) { // far too small to see for real, so it is drawn big and says so
+        const w = craftH * craftPic.naturalWidth / craftPic.naturalHeight;
+        ctx.save(); ctx.globalAlpha = up[2] < 0 && !spaceView ? 0.5 : 1;
+        ctx.drawImage(craftPic, xy[0] - w * 0.55, xy[1] - craftH * 0.45, w, craftH);
+        if (craftH > 120) {
+          ctx.font = '500 12px "Noto Sans Bengali", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = dark ? '#c3cce6' : '#2a1d00';
+          const say = 'বোঝার জন্য অনেক বড় করে আঁকা', at = xy[1] + craftH * 0.55 + 16;
+          ctx.strokeText(say, xy[0], at); ctx.fillText(say, xy[0], at);
+        }
+        ctx.restore();
+        r = craftH * 0.3;
+      } else if (kind === 'probe' && xy) { // nothing can show the craft itself: a thin ring marks only its place
         ctx.save(); ctx.globalAlpha = up[2] < 0 ? 0.6 : 1; ctx.strokeStyle = dark ? '#f2c66d' : '#9a6a00'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(xy[0], xy[1], 5, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
       }
@@ -2356,8 +2407,8 @@ function openObjCard(l) {
 
 // ---------- Voyager 1 and 2, and the comets: the same kind of card ----------
 const FAR_PIC = {
-  'VOYAGER 1': ['/assets/sky3d/cards/voyager.jpg?v=a478f54d', 'শিল্পীর আঁকা: NASA/JPL-Caltech'],
-  'VOYAGER 2': ['/assets/sky3d/cards/voyager.jpg?v=a478f54d', 'শিল্পীর আঁকা: NASA/JPL-Caltech'],
+  'VOYAGER 1': ['/assets/sky3d/cards/voyager.jpg?v=0dcd64ec', 'শিল্পীর আঁকা: NASA/JPL-Caltech'],
+  'VOYAGER 2': ['/assets/sky3d/cards/voyager.jpg?v=0dcd64ec', 'শিল্পীর আঁকা: NASA/JPL-Caltech'],
   'COMET 2P': ['/assets/sky3d/cards/encke.jpg?v=2d0b3a58', 'ইনফ্রারেড ছবি, লম্বা দাগটা এর ফেলে আসা ধুলো: NASA/JPL-Caltech/Univ. of Minn.'],
   'COMET 1P': ['/assets/sky3d/cards/halley.jpg?v=7579a515', 'ছবি: ৮ মার্চ ১৯৮৬, NASA/W. Liller'],
 };
@@ -2393,7 +2444,7 @@ function openFarCard(l) {
   card.classList.remove('flip-r', 'dso-open');
   const f = farFacts(l), info = l.c || PROBES.find((p) => p.id === l.id), pic = FAR_PIC[l.id], lines = [];
   if (!f) return;
-  if (pic) lines.push(`<img src="${pic[0]}" alt="${esc(l.bn)}" width="720" height="480"><div class="cap">${esc(pic[1])}</div>`);
+  if (pic) lines.push(`<img${l.kind === 'probe' ? ' class="tall"' : ''} src="${pic[0]}" alt="${esc(l.bn)}" width="720" height="480"><div class="cap">${esc(pic[1])}</div>`);
   lines.push(`<h2 id="satTitle">${esc(S.names === 'en' ? l.en : l.bn)}</h2>`, `<span class="sat-badge">${esc(info.badge)}</span>`);
   lines.push(`<p id="fcSee">${f.see}</p>`, `<p>${esc(info.about)}</p>`);
   lines.push(`<dl class="sat-telemetry">
@@ -2405,8 +2456,8 @@ function openFarCard(l) {
   if (l.kind === 'comet') {
     const near = new Intl.DateTimeFormat('bn-BD', { timeZone: S.tz, day: 'numeric', month: 'long', year: 'numeric' }).format(l.tp);
     if (Math.abs(l.tp - at()) < 400 * 86400e3) lines.push(`<p>সূর্যের সবচেয়ে কাছে: ${near}।</p>`);
-    lines.push('<div class="sat-actions"><button type="button" class="sat-zbtn" data-objzoom="1">🔍 কাছ থেকে দেখুন</button></div>');
   }
+  lines.push('<div class="sat-actions"><button type="button" class="sat-zbtn" data-objzoom="1">🔍 কাছ থেকে দেখুন</button></div>');
   $('satBody').innerHTML = lines.join('');
   objMini(l, f);
   $('satMiniMore').hidden = false;
@@ -2731,6 +2782,8 @@ $('satBody').addEventListener('click', (e) => {
       ? Math.min(Math.max(photoRad * 3.8, 0.14 * D2R), 14 * D2R)
       : Math.min(Math.max(((md && md.dimx) || 0.25 * D2R) * 4.5, 0.8 * D2R), 14 * D2R);
     stel.zoomTo(targetFov, 0.9);
+  } else if (pickedObj.kind === 'probe') {
+    stel.zoomTo(5 * D2R, 0.9); // the drawing of the craft is at its full size here
   } else if (pickedObj.kind === 'comet') {
     stel.zoomTo(1.2 * D2R, 0.9); // close enough to see the glow is round and soft, not a star
   } else {
