@@ -282,7 +282,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
     </div>
     <div class="find-pop" id="findPop" hidden>
       <div class="find-row">
-        <input id="findQ" type="search" placeholder="গ্রহ, তারা, নীহারিকা, ছায়াপথ খুঁজুন" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="findHits" aria-label="আকাশে খুঁজুন">
+        <input id="findQ" type="search" placeholder="গ্রহ, তারা, ধূমকেতু, ছায়াপথ খুঁজুন" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="findHits" aria-label="আকাশে খুঁজুন">
         <button type="button" class="find-x" id="findX" aria-label="খোঁজা বন্ধ করুন">✕</button>
       </div>
       <ul class="find-hits" id="findHits" role="listbox" hidden></ul>
@@ -308,7 +308,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-pill ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="4.5" width="7" height="15" rx="1.6"/><path d="M5 8 A8 8 0 0 0 5 16"/><path d="M19 16 A8 8 0 0 0 19 8"/><path d="M3.4 14.6 5 16l1.7-1.3"/><path d="M20.6 9.4 19 8l-1.7 1.3"/></svg></span></span><p><b>ফোন মোড:</b> ফোনটা আকাশে তাক করুন, পর্দার আকাশ ঘুরবে সাথে। ফোনে নিজে থেকেই চালু হয়; চালু থাকলে হলুদ।</p></li>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-pill"><span class="kb-dot"></span>ISS</span></span><p><b>আন্তর্জাতিক মহাকাশ স্টেশন</b> এখন কোথায়, এক চাপে।</p></li>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-pill"><span class="kb-dot"></span>বিএস-১</span></span><p><b>বাংলাদেশ স্যাটেলাইট-১</b> এখন কোথায়, এক চাপে।</p></li>
-              <li><span class="kb-ic" aria-hidden="true"><span class="kb-pill">🔍 খুঁজুন</span></span><p><b>খুঁজুন:</b> গ্রহ, তারা, তারামণ্ডল, নীহারিকা, ছায়াপথ বা স্যাটেলাইটের নাম কিংবা আইডি (যেমন M42, NGC 1976) লিখুন।</p></li>
+              <li><span class="kb-ic" aria-hidden="true"><span class="kb-pill">🔍 খুঁজুন</span></span><p><b>খুঁজুন:</b> ভয়েজার ১ ও ২, ধূমকেতু, গ্রহ, তারা, তারামণ্ডল, নীহারিকা, ছায়াপথ বা স্যাটেলাইটের নাম কিংবা আইডি (যেমন M42, NGC 1976) লিখুন।</p></li>
             </ul>
           </div>
           <div>
@@ -332,6 +332,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);background:tra
             <h3>আকাশে লেখা নাম</h3>
             <ul>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-sky" style="color:#f2c66d">শনি</span></span><p><b>হলুদ নাম</b> = গ্রহ বা চাঁদ।</p></li>
+              <li><span class="kb-ic" aria-hidden="true"><span class="kb-sky" style="color:#ffc58a">◯ ভয়েজার ১</span></span><p><b>সোনালি গোল দাগ</b> = ভয়েজার মহাকাশযান কোন দিকে আছে। যানটা এত দূরে যে দেখা যায় না।</p></li>
+              <li><span class="kb-ic" aria-hidden="true"><span class="kb-sky" style="color:#a9ecef">ধূমকেতু</span></span><p><b>হালকা নীলচে নাম</b> = ধূমকেতু, যখন যথেষ্ট উজ্জ্বল।</p></li>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-sky" style="color:#f6ecd0">লুব্ধক</span></span><p><b>সাদাটে নাম</b> = উজ্জ্বল তারা (বড় করে দেখলে আরও তারার নাম ভেসে ওঠে)।</p></li>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-sky" style="color:#d4c6ff">কৃত্তিকা</span></span><p><b>হালকা বেগুনি নাম</b> = তারাগুচ্ছ, নীহারিকা বা ছায়াপথ (নামে চাপলে কার্ড খুলবে)।</p></li>
               <li><span class="kb-ic" aria-hidden="true"><span class="kb-sky" style="color:#a9b8ff">মীন</span></span><p><b>নীল নাম</b> = তারামণ্ডল।</p></li>
@@ -595,11 +597,40 @@ const DSOS = [
   ['M 82', 'সিগার ছায়াপথ (এম ৮২)', 'Cigar Galaxy'],
   ['M 87', 'এম ৮৭ উপবৃত্তাকার ছায়াপথ', 'Messier 87'],
 ];
+// Voyager 1 and 2: both coast in an almost straight line at an almost steady speed, so one position and one speed
+// (NASA JPL Horizons, 1 Jan 2027; from the Solar System's centre of mass, J2000 equator, in AU and AU a day) give the place on any
+// date. Against Horizons this is within 0.02° from 2010 to 2049; outside those years the two are hidden.
+const PROBES = [
+  { id: 'VOYAGER 1', bn: 'ভয়েজার ১', en: 'Voyager 1', badge: 'মহাকাশযান · মানুষের পাঠানো সবচেয়ে দূরের যান',
+    p: [-32.27368595790225, -165.7880080235765, 36.59038801918144], v: [-1.189233536192267e-3, -9.468012334589134e-3, 2.083555248908213e-3],
+    about: '১৯৭৭ সালে পাঠানো। বৃহস্পতি আর শনি দেখে ২০১২ সালে সূর্যের প্রভাবের এলাকা ছেড়ে তারাদের মাঝের মহাকাশে ঢুকেছে।' },
+  { id: 'VOYAGER 2', bn: 'ভয়েজার ২', en: 'Voyager 2', badge: 'মহাকাশযান · ইউরেনাস ও নেপচুনের কাছে যাওয়া একমাত্র যান',
+    p: [40.11291327878839, -61.30038272551602, -125.0034204611036], v: [2.433362716461080e-3, -2.346563752741408e-3, -8.140459840759416e-3],
+    about: '১৯৭৭ সালে পাঠানো। বৃহস্পতি, শনি, ইউরেনাস আর নেপচুন, চারটি গ্রহই কাছ থেকে দেখেছে। ২০১৮ সালে তারাদের মাঝের মহাকাশে ঢুকেছে। বাংলাদেশ থেকে সবসময় দিগন্তের খুব কাছে থাকে।' },
+];
+const PROBE_FROM = Date.UTC(2010, 0, 1), PROBE_TO = Date.UTC(2050, 0, 1), PROBE_DAY0 = Date.UTC(2027, 0, 1);
+// Answers the page's questions the way the engine's own objects do.
+function probeObj(p) {
+  let forMs = NaN, pos = null;
+  return { getInfo(what) {
+    if (what !== 'radec') return null;
+    if (simMs !== forMs) {
+      forMs = simMs; pos = null;
+      if (simMs >= PROBE_FROM && simMs < PROBE_TO) {
+        const e = A.BaryState('Earth', new Date(simMs)), d = (simMs - PROBE_DAY0) / 86400e3;
+        pos = [p.p[0] + p.v[0] * d - e.x, p.p[1] + p.v[1] * d - e.y, p.p[2] + p.v[2] * d - e.z, 1];
+      }
+    }
+    return pos;
+  } };
+}
 const DIRS = [[0, 'উত্তর', 'N'], [90, 'পূর্ব', 'E'], [180, 'দক্ষিণ', 'S'], [270, 'পশ্চিম', 'W']];
 const STYLE = {
   con: { font: '500 16px "Noto Sans Bengali", sans-serif', fill: '#b4c4ff', align: 'center', dx: 0, dy: 0 },
   star: { font: '500 15px "Noto Sans Bengali", sans-serif', fill: '#f6ecd0', align: 'left', dx: 9, dy: -9 },
   planet: { font: '600 16px "Noto Sans Bengali", sans-serif', fill: '#f2c66d', align: 'left', dx: 11, dy: -11 },
+  probe: { font: '500 14px "Noto Sans Bengali", sans-serif', fill: '#ffc58a', align: 'left', dx: 9, dy: -9 },
+  comet: { font: '500 15px "Noto Sans Bengali", sans-serif', fill: '#a9ecef', align: 'left', dx: 10, dy: -10 },
   dso: { font: '500 14px "Noto Sans Bengali", sans-serif', fill: '#d4c6ff', align: 'left', dx: 10, dy: 12 },
   dir: { font: '600 17px "Noto Sans Bengali", sans-serif', fill: '#f2c66d', align: 'center', dx: 0, dy: -14 },
   iss: { font: '600 15px "Noto Sans Bengali", sans-serif', fill: '#ffffff', align: 'left', dx: 9, dy: -9 },
@@ -618,6 +649,7 @@ labels.push(...conData.features.map((f) => ({ kind: 'con', id: `CON western ${f.
 labels.push(...Object.values(starData).map((s) => ({ kind: 'star', id: s.en, bn: s.name, en: s.en })));
 labels.push(...PLANETS.map(([id, bn, en]) => ({ kind: 'planet', id, bn, en })));
 labels.push(...DSOS.map(([id, bn, en]) => ({ kind: 'dso', id, bn, en })));
+labels.push(...PROBES.map((p) => ({ kind: 'probe', id: p.id, bn: p.bn, en: p.en, obj: probeObj(p) }))); // comets are added once their list is here
 
 // ---------- the engine ----------
 const gl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
@@ -699,6 +731,31 @@ function setup(s) {
   requestAnimationFrame(startIntro);
   setTimeout(loadHint, 0);
   startScene();
+  loadComets();
+}
+
+// ---------- comets: the engine draws them, from /live/comets.json, which a job on our server makes once a day ----------
+const COMET = { layer: null, at: 0, on: true };
+const COMET_STALE = 7 * 86400e3, COMET_SPAN = 60 * 86400e3; // an old list is not used; and an orbit is only trusted near its own date
+const cometDate = () => Math.abs(simMs - COMET.at) < COMET_SPAN;
+async function loadComets() {
+  try {
+    const r = await fetch(`/live/comets.json?d=${new Date().toISOString().slice(0, 13)}`, { cache: 'no-cache' });
+    const data = r.ok ? await r.json() : null;
+    if (!data || !(Date.now() - Date.parse(data.fetched) < COMET_STALE)) return;
+    COMET.at = Date.parse(data.fetched);
+    COMET.layer = stel.createLayer({ id: 'comets', z: 6, visible: true });
+    for (const c of data.comets) {
+      const tp = new Date((c.tp - 2440587.5) * 86400e3), day = tp.getUTCDate() + (tp % 86400e3) / 86400e3;
+      const obj = stel.createObj('mpc_comet', { types: ['Com'], model_data: {
+        Orbit_type: 'P', Year_of_perihelion: tp.getUTCFullYear(), Month_of_perihelion: tp.getUTCMonth() + 1, Day_of_perihelion: day,
+        Perihelion_dist: c.q, e: c.e, Peri: c.peri, Node: c.node, i: c.i, H: c.h, G: c.g, Designation_and_name: '' } });
+      COMET.layer.add(obj);
+      labels.push({ kind: 'comet', id: `COMET ${c.id}`, bn: c.bn, en: c.en, c, tp,
+        obj: { getInfo: (what) => (cometDate() ? obj.getInfo(what) : null) } });
+    }
+    lastKey = '';
+  } catch (e) { console.warn('comets not loaded', e); }
 }
 
 // ---------- the ground: a rooftop or a haor, both made by us and lit by the real Sun and Moon; chosen in the settings ----------
@@ -947,6 +1004,7 @@ function drawLabels(rafTime = performance.now()) {
     }
   }
   const core = stel.core, obs = core.observer, box = $('skyBox');
+  if (COMET.layer && COMET.on !== cometDate()) { COMET.on = !COMET.on; COMET.layer.visible = COMET.on; }
   if (typeof followSatId !== 'undefined' && followSatId && satState() === 'ok') {
     const fSat = SAT.list.find((s) => s.id === followSatId);
     const fLook = fSat && satLook(fSat, new Date(simMs));
@@ -1066,9 +1124,10 @@ function drawLabels(rafTime = performance.now()) {
   const starZoom = core.fov / ((W < 600 ? 75 : 115) * D2R);
   const maxStarMag = starZoom >= 0.88 ? 0.25 : starZoom <= 0.38 ? 9 : 0.25 + ((0.88 - starZoom) / 0.5) * 2.15;
   planetHit = [];
-  for (const kind of ['planet', 'sats', 'star', 'dso', 'con']) {
+  for (const kind of ['planet', 'sats', 'comet', 'probe', 'star', 'dso', 'con']) {
     if (kind === 'sats') { drawSats(put, W, H, pxPerRad, dark, rafTime); continue; }
-    if (!dark && kind !== 'planet') continue;
+    const far = kind === 'probe' || kind === 'comet';
+    if (!dark && kind !== 'planet' && !(far && pickedObj && pickedObj.kind === kind)) continue;
     const list = kind === 'dso' && pickedObj && pickedObj.kind === 'dso'
       ? [pickedObj, ...labels.filter((l) => l.kind === 'dso' && l !== pickedObj)]
       : kind === 'star'
@@ -1079,11 +1138,27 @@ function drawLabels(rafTime = performance.now()) {
       if (kind === 'star' && l !== pickedObj && !(intro && intro.l === l) && l.id !== 'Polaris' && (l.obj.getInfo('vmag') ?? 9) > maxStarMag) continue;
       const up = vec('OBSERVED', l.obj);
       if (!up) continue;
+      if (far && l !== pickedObj) {
+        if (!dark || (up[2] < 0 && !spaceView)) continue;
+        if (kind === 'comet' && l.obj.getInfo('vmag') > 10) continue;
+      }
       if (sceneOn && !spaceView && up[2] < -0.01 && l !== pickedObj) continue; // the roof is solid ground: no names on it
       const r = kind === 'planet' ? (l.obj.getInfo('radius') || 0) * pxPerRad : (photoRadii.get(l.id) || 0);
       const xy = toScreen(vec('VIEW', l.obj), W, H);
+      if (kind === 'comet' && xy) { // the engine draws only a point: add the soft glow of gas and dust, about 1.2 lakh km around it, at its true size
+        const m = l.obj.getInfo('vmag'), p = l.obj.getInfo('radec'), glow = 120000 / AU_KM / Math.hypot(p[0], p[1], p[2]) * pxPerRad;
+        if (m < 13 && glow > 3) {
+          const g = ctx.createRadialGradient(xy[0], xy[1], 0, xy[0], xy[1], glow), a = Math.min(0.75, Math.max(0.2, (14 - m) / 10));
+          for (const [at, k] of [[0, 1], [0.15, 0.55], [0.4, 0.2], [1, 0]]) g.addColorStop(at, `rgba(196,232,226,${a * k})`);
+          ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(xy[0], xy[1], glow, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+        }
+      }
+      if (kind === 'probe' && xy) { // nothing can show the craft itself: a thin ring marks only its place
+        ctx.save(); ctx.globalAlpha = up[2] < 0 ? 0.6 : 1; ctx.strokeStyle = dark ? '#f2c66d' : '#9a6a00'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(xy[0], xy[1], 5, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
+      }
       const box = put(STYLE[kind], S.names === 'en' ? (kind === 'con' ? l.en.toUpperCase() : l.en) : l.bn, xy, r, up[2] < 0 ? (spaceView ? 0.62 : true) : false);
-      if ((kind === 'planet' || kind === 'dso') && xy && (up[2] >= 0 || spaceView)) planetHit.push({ l, x: xy[0], y: xy[1], r, box });
+      if ((kind === 'planet' || kind === 'dso' || far) && xy && (up[2] >= 0 || spaceView)) planetHit.push({ l, x: xy[0], y: xy[1], r, box });
     }
   }
 }
@@ -2111,9 +2186,9 @@ qIn.addEventListener('blur', () => setTimeout(() => { hits.hidden = true; qIn.se
 // Picking one works like the ISS button: the view turns to it at the usual width and it is marked; below the horizon
 // "মহাকাশ থেকে" comes on; motion view pauses. The strip's ✕ undoes all of it.
 const findBtn = $('findBtn'), findPop = $('findPop'), findQ = $('findQ'), findHits = $('findHits');
-const KIND_WORD = { planet: 'গ্রহ', star: 'তারা', con: 'তারামণ্ডল', dso: 'নীহারিকা ও ছায়াপথ', sat: 'স্যাটেলাইট' };
+const KIND_WORD = { planet: 'গ্রহ', star: 'তারা', con: 'তারামণ্ডল', dso: 'নীহারিকা ও ছায়াপথ', sat: 'স্যাটেলাইট', probe: 'মহাকাশযান', comet: 'ধূমকেতু' };
 const kindWord = (h) => (h.id === 'NAME Sun' ? 'নক্ষত্র' : h.id === 'NAME Moon' ? 'উপগ্রহ' : (h.kind === 'dso' && DSO_INFO[h.id]?.kind) || KIND_WORD[h.kind]);
-const KIND_RANK = { planet: 0, star: 1, con: 2, dso: 3, sat: 4 };
+const KIND_RANK = { planet: 0, probe: 0, comet: 0, star: 1, con: 2, dso: 3, sat: 4 };
 const BN_TO_EN_DIG = (s) => s.replace(/[০-৯]/g, (c) => String(c.charCodeAt(0) - 0x09e6));
 const findNorm = (s) => norm(BN_TO_EN_DIG(String(s || '')));
 let findList = [], findSel = -1;
@@ -2138,8 +2213,14 @@ function dsoTerms(l) {
 }
 function findSearch() {
   const k = findNorm(findQ.value);
-  if (!k) { findList = []; findHits.hidden = true; findQ.setAttribute('aria-expanded', 'false'); return; }
-  const all = labels.map((l) => ({ kind: l.kind, id: l.id, bn: l.bn, en: l.en, l }));
+  // The Voyagers and comets have no known place on far-off dates, and are left out then.
+  const all = labels.filter((l) => (l.kind !== 'probe' && l.kind !== 'comet') || l.obj.getInfo('radec')).map((l) => ({ kind: l.kind, id: l.id, bn: l.bn, en: l.en, l }));
+  if (!k) { // nothing typed yet: offer the ones a visitor would not think of, the Voyagers and the brightest comet
+    const mag = (h) => h.l.obj.getInfo('vmag');
+    const comet = all.filter((h) => h.kind === 'comet').sort((a, b) => mag(a) - mag(b))[0];
+    showFound(all.filter((h) => h.kind === 'probe').concat(comet || []), -1);
+    return;
+  }
   if (satState() === 'ok') for (const s of SAT.list) all.push({ kind: 'sat', id: s.id, bn: s.id === BD_ID ? 'বিএস-১ ' + satName(s) : satName(s), en: s.name });
   findList = all
     .map((h) => {
@@ -2154,7 +2235,10 @@ function findSearch() {
       return [sc * 10 + KIND_RANK[h.kind], h];
     })
     .filter(([sc]) => sc < 90).sort((a, b) => a[0] - b[0]).slice(0, 12).map(([, h]) => h);
-  findSel = findList.length ? 0 : -1;
+  showFound(findList, findList.length ? 0 : -1);
+}
+function showFound(list, chosen) {
+  findList = list; findSel = chosen;
   const dt = at();
   findHits.innerHTML = findList.length ? findList.map((h, i) => {
     let below = false;
@@ -2181,6 +2265,7 @@ function pickObj(l, turn = true) {
   pickedObj = l;
   if (PLANET_INFO[l.id]) openObjCard(l);
   else if (DSO_INFO[l.id]) openDsoCard(l, turn);
+  else if (l.kind === 'probe' || l.kind === 'comet') openFarCard(l);
   else {
     $('satMiniTxt').innerHTML = `<b>${esc(S.names === 'en' ? l.en : l.bn)}</b><span> · ${kindWord(l)}${alt <= 0 ? ' · দিগন্তের নিচে' : ''}</span>`;
     $('satMiniMore').hidden = true;
@@ -2248,6 +2333,61 @@ function openObjCard(l) {
     <button type="button" class="sat-zbtn" data-objzoom="1">🔍 কাছ থেকে দেখুন</button>
     ${info.page ? `<a class="sat-zbtn" href="${info.page}">📖 আরও পড়ুন</a>` : ''}
   </div>`);
+  $('satBody').innerHTML = lines.join('');
+  objMini(l, f);
+  $('satMiniMore').hidden = false;
+  if (phoneView()) { card.hidden = true; mini.hidden = false; } else { card.hidden = false; mini.hidden = true; }
+}
+
+// ---------- Voyager 1 and 2, and the comets: the same kind of card ----------
+const FAR_PIC = {
+  'VOYAGER 1': ['/assets/sky3d/cards/voyager.jpg?v=a478f54d', 'শিল্পীর আঁকা: NASA/JPL-Caltech'],
+  'VOYAGER 2': ['/assets/sky3d/cards/voyager.jpg?v=a478f54d', 'শিল্পীর আঁকা: NASA/JPL-Caltech'],
+  'COMET 2P': ['/assets/sky3d/cards/encke.jpg?v=2d0b3a58', 'ইনফ্রারেড ছবি, লম্বা দাগটা এর ফেলে আসা ধুলো: NASA/JPL-Caltech/Univ. of Minn.'],
+  'COMET 1P': ['/assets/sky3d/cards/halley.jpg?v=7579a515', 'ছবি: ৮ মার্চ ১৯৮৬, NASA/W. Liller'],
+};
+const croreKm = (au) => { const c = au * AU_KM / 1e7; return `${n(c, c < 100 ? 1 : 0)} কোটি কিমি`; };
+function farFacts(l) {
+  const v = l.obj.getInfo('radec');
+  if (!v) return null;
+  const dt = at(), obs = new A.Observer(S.lat, S.lon, 0), au = Math.hypot(v[0], v[1], v[2]), [az, alt] = azAlt(l.obj);
+  A.DefineStar('Star1', ((Math.atan2(v[1], v[0]) / D2R + 360) % 360) / 15, Math.asin(v[2] / au) / D2R, 1000);
+  const noon = noonOf(S.date), rise = A.SearchRiseSet('Star1', obs, +1, noon, 1), set = A.SearchRiseSet('Star1', obs, -1, noon, 1);
+  const f = { dist: croreKm(au), below: alt <= 0,
+    where: alt > 0 ? `${compass(az)} · ${n(alt / D2R)}° উঁচুতে` : `${compass(az)} · দিগন্তের নিচে`,
+    rs: rise || set ? `${rise ? `ওঠা ${t(rise.date, S.tz)}` : 'ওঠে না'} · ${set ? `ডোবা ${t(set.date, S.tz)}` : 'ডোবে না'}` : alt > 0 ? 'সারা দিন দিগন্তের ওপরে' : 'এখান থেকে ওঠে না' };
+  if (l.kind === 'probe') {
+    const min = Math.round(au * 499.005 / 60);
+    f.fourth = ['আলো যেতে লাগে', `${n(Math.floor(min / 60))} ঘণ্টা ${n(min % 60)} মিনিট`];
+    f.see = 'এই দিকেই আছে, তবে কোনো টেলিস্কোপেও দেখা যায় না।';
+  } else {
+    const s = A.GeoVector('Sun', dt, true), sun = Math.hypot(s.x, s.y, s.z), mag = l.obj.getInfo('vmag');
+    const apart = Math.acos((v[0] * s.x + v[1] * s.y + v[2] * s.z) / au / sun) / D2R;
+    f.fourth = ['সূর্য থেকে দূরত্ব', croreKm(Math.hypot(v[0] - s.x, v[1] - s.y, v[2] - s.z))];
+    f.see = mag > 16 ? 'এখন এত অনুজ্জ্বল যে সাধারণ টেলিস্কোপেও দেখা যায় না।'
+      : apart < 18 ? 'সূর্যের খুব কাছে, তাই এখন দেখা যায় না। <b>সূর্যের দিকে দূরবিন বা টেলিস্কোপ তাক করবেন না।</b>'
+        : mag > 9 ? 'দেখতে টেলিস্কোপ আর অন্ধকার আকাশ লাগবে।' : mag > 5 ? 'অন্ধকার আকাশে দূরবিন দিয়ে দেখা যেতে পারে।' : 'অন্ধকার আকাশে খালি চোখেও দেখা যেতে পারে।';
+  }
+  return f;
+}
+function openFarCard(l) {
+  card.classList.remove('flip-r', 'dso-open');
+  const f = farFacts(l), info = l.c || PROBES.find((p) => p.id === l.id), pic = FAR_PIC[l.id], lines = [];
+  if (!f) return;
+  if (pic) lines.push(`<img src="${pic[0]}" alt="${esc(l.bn)}" width="720" height="480"><div class="cap">${esc(pic[1])}</div>`);
+  lines.push(`<h2 id="satTitle">${esc(S.names === 'en' ? l.en : l.bn)}</h2>`, `<span class="sat-badge">${esc(info.badge)}</span>`);
+  lines.push(`<p id="fcSee">${f.see}</p>`, `<p>${esc(info.about)}</p>`);
+  lines.push(`<dl class="sat-telemetry">
+    <div><dt>পৃথিবী থেকে দূরত্ব</dt><dd id="fcDist">${f.dist}</dd></div>
+    <div><dt>${f.fourth[0]}</dt><dd id="fcFourth">${f.fourth[1]}</dd></div>
+    <div><dt>আকাশে অবস্থান</dt><dd id="fcPos">${f.where}</dd></div>
+    <div><dt>এই রাতে</dt><dd id="fcRs">${f.rs}</dd></div>
+  </dl>`);
+  if (l.kind === 'comet') {
+    const near = new Intl.DateTimeFormat('bn-BD', { timeZone: S.tz, day: 'numeric', month: 'long', year: 'numeric' }).format(l.tp);
+    if (Math.abs(l.tp - at()) < 400 * 86400e3) lines.push(`<p>সূর্যের সবচেয়ে কাছে: ${near}।</p>`);
+    lines.push('<div class="sat-actions"><button type="button" class="sat-zbtn" data-objzoom="1">🔍 কাছ থেকে দেখুন</button></div>');
+  }
   $('satBody').innerHTML = lines.join('');
   objMini(l, f);
   $('satMiniMore').hidden = false;
@@ -2502,6 +2642,13 @@ function refreshObjCard() {
     if ($('dcNow')) { $('dcNow').textContent = f.now; $('dcRs').textContent = f.rs; $('dcSee').innerHTML = f.see; }
     return;
   }
+  if (pickedObj.kind === 'probe' || pickedObj.kind === 'comet') {
+    const f = farFacts(pickedObj);
+    if (!f) { releaseSel(); return; } // the date has moved out of the years its place is known for
+    objMini(pickedObj, f);
+    if ($('fcDist')) { $('fcDist').textContent = f.dist; $('fcFourth').textContent = f.fourth[1]; $('fcPos').textContent = f.where; $('fcRs').textContent = f.rs; $('fcSee').innerHTML = f.see; }
+    return;
+  }
   if (!PLANET_INFO[pickedObj.id]) return;
   const f = objFacts(pickedObj);
   objMini(pickedObj, f);
@@ -2521,6 +2668,8 @@ $('satBody').addEventListener('click', (e) => {
       ? Math.min(Math.max(photoRad * 3.8, 0.14 * D2R), 14 * D2R)
       : Math.min(Math.max(((md && md.dimx) || 0.25 * D2R) * 4.5, 0.8 * D2R), 14 * D2R);
     stel.zoomTo(targetFov, 0.9);
+  } else if (pickedObj.kind === 'comet') {
+    stel.zoomTo(1.2 * D2R, 0.9); // close enough to see the glow is round and soft, not a star
   } else {
     const r = pickedObj.obj.getInfo('radius') || 0;
     stel.zoomTo(Math.max(r * (pickedObj.id === 'NAME Saturn' ? 7 : 5), 0.005 * D2R), 0.9);
