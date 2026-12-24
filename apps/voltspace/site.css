@@ -1,0 +1,294 @@
+/* Volt Space: shared look for every page.
+   VOICE  calm, curious, a night-sky magazine in Bangla
+   COLOUR deep night #05070f, starlight gold #f2c66d for what matters tonight, Volt blue #7c9cff for links and actions
+   TYPE   Tiro Bangla (headings, editorial serif) + Noto Sans Bengali (body; Hind Siliguri drew ১ like a hook); both carry Latin too */
+:root{
+  color-scheme:dark;
+  --bg:#05070f;--bg2:#0a0f1f;
+  --panel:rgba(15,21,42,.72);--panel2:rgba(22,30,58,.85);
+  --line:rgba(226,232,250,.10);--line2:rgba(226,232,250,.2);
+  --ink:#eef1fa;--mut:#a5aec8;--dim:#6f7895;
+  --gold:#f2c66d;--blue:#7c9cff;--cyan:#8fe0ff;--green:#5fd39a;--red:#ff8a80;
+  --serif:"Tiro Bangla",Georgia,serif;--sans:"Noto Sans Bengali",system-ui,sans-serif;
+  --r:20px;--wrap:none; /* every page uses the full screen width; reading text keeps its own width (--read: .lead, .prose, .note) */
+  --read:70ch;
+}
+:root[data-theme="day"]{
+  color-scheme:light;
+  --bg:#f2f5fb;--bg2:#e4ebf7;
+  --panel:rgba(255,255,255,.88);--panel2:#ffffff;
+  --line:rgba(15,23,42,.11);--line2:rgba(15,23,42,.22);
+  --ink:#0f172a;--mut:#475569;--dim:#64748b;
+  --gold:#9a6200;--blue:#2452d6;--cyan:#0369a1;--green:#0e7a48;--red:#c62828;
+}
+/* Very large screens (4K TV or monitor without system scaling): text, spacing and pictures grow together, so the page
+   keeps the proportions of a 1920px screen. The height test leaves wide but low monitors nearly alone.
+   Pages that fill the screen with a 3D view opt out with <html data-fixed>. */
+:root{--z:1}
+@media (min-width:2200px) and (min-height:1100px){:root:not([data-fixed]){--z:1.1}}
+@media (min-width:2500px) and (min-height:1100px){:root:not([data-fixed]){--z:1.2}}
+@media (min-width:3000px) and (min-height:1500px){:root:not([data-fixed]){--z:1.5}}
+@media (min-width:3700px) and (min-height:1700px){:root:not([data-fixed]){--z:2}}
+body{zoom:var(--z)}
+/* Full-screen layers are sized in vw/vh, so they undo the zoom; their words and buttons keep it. */
+.lb,.gbox:fullscreen,.gbox.is-full,.globe-card:fullscreen,.globe-card.is-full{zoom:calc(1/var(--z))}
+.lb>p,.lb>button,.lb-top,.lb-nav,.lb-cap,.gbox:is(:fullscreen,.is-full)>:not(.g3),.globe-card:is(:fullscreen,.is-full)>:not(.globe-wrap),.globe-card:is(:fullscreen,.is-full) .globe-ov{zoom:var(--z)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{font:17px/1.65 var(--sans);color:var(--ink);background:var(--bg);min-height:calc(100vh/var(--z));-webkit-font-smoothing:antialiased;position:relative;overflow-x:clip}
+/* Night sky: a soft glow up top and a field of small stars that stays put while the page scrolls. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%,#fff8 50%,transparent 51%),
+    radial-gradient(1px 1px at 27% 62%,#fff6 50%,transparent 51%),
+    radial-gradient(1.4px 1.4px at 41% 9%,#fffa 50%,transparent 51%),
+    radial-gradient(1px 1px at 58% 41%,#fff5 50%,transparent 51%),
+    radial-gradient(1.6px 1.6px at 73% 23%,#ffe9b8aa 50%,transparent 51%),
+    radial-gradient(1px 1px at 86% 71%,#fff6 50%,transparent 51%),
+    radial-gradient(1.2px 1.2px at 94% 8%,#fff8 50%,transparent 51%),
+    radial-gradient(1px 1px at 8% 84%,#fff5 50%,transparent 51%),
+    radial-gradient(1.3px 1.3px at 49% 88%,#cfe0ff99 50%,transparent 51%),
+    radial-gradient(1px 1px at 66% 94%,#fff4 50%,transparent 51%);
+  background-size:520px 520px;
+}
+body::after{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:radial-gradient(900px 520px at 78% -8%,rgba(60,86,180,.32),transparent 65%),
+             radial-gradient(700px 420px at -5% 105%,rgba(242,198,109,.07),transparent 70%),var(--bg)}
+a{color:var(--blue);text-underline-offset:3px}
+a:hover{color:var(--cyan)}
+/* Plain text links (no class): a thin, softer underline that turns solid on hover. Styled links (buttons, pills, cards,
+   menu) all carry a class or set text-decoration:none, so this leaves them alone. Colours already pass 4.5:1. */
+a:not([class]){text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
+a:not([class]):hover,a:not([class]):focus-visible{text-decoration-color:currentColor}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px;border-radius:6px}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 clamp(16px,3.2vw,32px)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--gold);color:#120c00;padding:8px 14px;border-radius:8px;z-index:20}
+.skip:focus{left:12px}
+
+/* ---- header ---- */
+.site-head{position:sticky;top:0;z-index:10;background:rgba(5,7,15,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.site-head .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;min-height:64px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-family:var(--serif);font-size:21px;line-height:1}
+.brand:hover{color:var(--ink)}
+.brand svg{flex:none}
+.site-nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.site-nav a{color:var(--mut);text-decoration:none;font-size:16px;font-weight:500;padding:8px 12px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center}
+.site-nav a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.site-nav a[aria-current=page]{color:var(--gold)}
+.site-nav .live{margin-left:5px;font-size:.8em;font-weight:600;color:#6fdc9a}
+[data-theme="day"] .site-nav .live{color:#0b7a45}
+.theme-btn{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:4px 12px;margin-left:4px;border-radius:999px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font:600 14px/1 var(--sans);cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
+.theme-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* ---- type ---- */
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.25}
+h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:22px}
+.eyebrow{color:var(--gold);font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--gold)}
+.lead{color:var(--mut);font-size:clamp(17px,1.8vw,20px);max-width:var(--read)}
+.muted{color:var(--mut)}
+.dim{color:var(--dim)}
+.prose{max-width:var(--read)}
+.prose h2{margin:36px 0 10px;font-size:26px}
+.prose p,.prose ul{margin:0 0 14px}
+.prose ul{padding-left:1.3em}
+.prose li{margin:4px 0}
+
+/* ---- buttons ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;font:600 16px/1 var(--sans);text-decoration:none;cursor:pointer;border:1px solid var(--gold);background:var(--gold);color:#140e00;transition:transform .15s,filter .15s}
+.btn:hover{color:#140e00;filter:brightness(1.08);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--ink)}
+.btn.small{min-height:44px;padding:0 16px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+
+/* ---- cards ---- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px 24px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.card>h2,.card>h3{font-size:23px;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.ico{width:34px;height:34px;flex:none;border-radius:50%;display:inline-grid;place-items:center;font-size:17px;background:rgba(242,198,109,.1);border:1px solid rgba(242,198,109,.25)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.wide{grid-column:1/-1}
+
+/* ---- picture tiles: one size on every page (home, /encyclopedia/, /missions/) ----
+   Put tiles in .tile-grid (wraps) or .tile-rail (scrolls sideways); both take the width from --tile-cols. */
+:root{--tile-cols:1;--tile-gap:18px;--tile-w:calc((100% - (var(--tile-cols) - 1)*var(--tile-gap))/var(--tile-cols))}
+@media (min-width:640px){:root{--tile-cols:2}}
+@media (min-width:960px){:root{--tile-cols:3}}
+@media (min-width:1260px){:root{--tile-cols:4}}
+@media (min-width:2800px) and (max-height:1499px){:root{--tile-cols:5}}
+.tile-grid{display:grid;grid-template-columns:repeat(var(--tile-cols),minmax(0,1fr));gap:var(--tile-gap)}
+.tile-rail>*{flex:0 0 var(--tile-w);min-width:0}
+.tile-grid>.card,.tile-rail>.card{padding:20px 20px 22px}
+.tile-grid>.card>.art,.tile-rail>.card>.art{aspect-ratio:3/2;border-radius:14px}
+.fcard{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:var(--ink);transition:border-color .2s,transform .2s;position:relative;overflow:hidden}
+.fcard[hidden]{display:none}
+.fcard.has-art{border-color:rgba(242,198,109,.36)}
+a.fcard:hover{color:var(--ink);border-color:rgba(242,198,109,.45);transform:translateY(-2px)}
+.fcard .art{position:relative;overflow:hidden;border:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;align-content:flex-end;justify-content:space-between;gap:4px 10px;padding:12px 14px;
+  /* shown until the lazy picture arrives: a soft glow of night sky, not a flat empty box */
+  background:radial-gradient(110% 90% at 72% 18%,rgba(124,156,255,.18),transparent 62%),radial-gradient(80% 70% at 15% 95%,rgba(242,198,109,.07),transparent 70%),linear-gradient(165deg,#0e1533,#060a18)}
+.fcard .art canvas,.fcard .art .art-img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.fcard .art .art-img{object-fit:cover;object-position:50% 60%}
+a.fcard .art .art-img{animation:vs-drift 26s ease-in-out infinite alternate}
+@keyframes vs-drift{from{transform:scale(1.04) translate(-1%,.6%)}to{transform:scale(1.1) translate(1.2%,-.8%)}}
+@media (prefers-reduced-motion:reduce){a.fcard .art .art-img{animation:none}}
+.fcard .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 48%,rgba(5,7,15,.78) 100%);z-index:1;pointer-events:none}
+.fcard .art>*:not(canvas):not(.art-img){position:relative;z-index:2}
+/* Four lines of text and two rows of chips are always reserved, so every tile is also equally tall. */
+.fcard p{color:var(--mut);font-size:15.5px;line-height:1.55;height:calc(4*1.55em);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4}
+.fcard :is(h2,h3){margin:0}
+.fcard .go{margin-top:auto;padding-top:4px;color:var(--gold);font-weight:600}
+/* A picture tile that is alone in its grid or rail (today: the one live mission) becomes one wide featured card,
+   picture left and words right, instead of a narrow tile beside empty space. A second tile turns this off by itself. */
+@media (min-width:760px){
+  .tile-grid>.fcard.has-art:only-child{grid-column:1/-1}
+  .tile-rail>.fcard.has-art:only-child{flex-basis:100%}
+  :is(.tile-grid,.tile-rail)>.fcard.has-art:only-child{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:clamp(22px,3vw,40px);row-gap:12px;padding:20px}
+  :is(.tile-grid,.tile-rail)>.fcard.has-art:only-child>.art{grid-column:1;grid-row:1/-1}
+  :is(.tile-grid,.tile-rail)>.fcard.has-art:only-child>:not(.art){grid-column:2}
+  :is(.tile-grid,.tile-rail)>.fcard.has-art:only-child>:is(h2,h3){grid-row:2;font-size:clamp(26px,2.8vw,36px)}
+  :is(.tile-grid,.tile-rail)>.fcard.has-art:only-child>p{grid-row:3;height:auto;display:block;font-size:17px;line-height:1.6}
+  :is(.tile-grid,.tile-rail)>.fcard.has-art:only-child>.mmeta{grid-row:4;min-height:0}
+  :is(.tile-grid,.tile-rail)>.fcard.has-art:only-child>.go{grid-row:5;margin-top:4px}
+}
+.pill{display:inline-flex;align-items:center;white-space:nowrap;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(124,156,255,.15);color:var(--cyan);border:1px solid rgba(124,156,255,.32)}
+.pill.live{background:rgba(95,211,154,.15);color:var(--green);border-color:rgba(95,211,154,.35)}
+.pill.gold{background:rgba(242,198,109,.15);color:var(--gold);border-color:rgba(242,198,109,.35)}
+.pill-note{white-space:nowrap;font-size:13px;color:var(--ink);opacity:.85}
+.mmeta{min-height:62px;align-content:flex-start;display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mut)}
+.mmeta span{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:2px 9px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:6px 20px;padding:9px 0;border-top:1px solid var(--line);font-size:16px}
+.row:first-of-type{border-top:none}
+.row b{font-weight:600;text-align:right}
+/* label wraps in its own column; the time or number never wraps and its digits line up row to row */
+.row>span{flex:1 1 auto;min-width:0;line-height:1.5}
+.row>b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big{font-family:var(--serif);font-size:40px;line-height:1.1}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px;vertical-align:2px}
+.tag.yes{background:rgba(95,211,154,.14);color:var(--green)}
+.tag.no{background:rgba(165,174,200,.12);color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:14px;border-top:none}
+.scroll{overflow-x:auto}
+.err{background:rgba(255,138,128,.1);border:1px solid rgba(255,138,128,.35);color:var(--red);border-radius:12px;padding:12px 14px;margin:12px 0}
+
+/* ---- forms ---- */
+select,input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:12px;min-height:46px;padding:0 12px}
+/* Noto Sans Bengali keeps room below the line for conjuncts, so Bangla letters sit about 2.5px above the middle of a
+   select box. Padding only on top moves them back to the middle (dates in input[type=date] are Latin, already centred). */
+select{padding-block:5px 0;line-height:1.35}
+button.btn.ghost{font-family:var(--sans)}
+
+/* ---- page sections ---- */
+main{display:block}
+.page-head{padding-block:clamp(36px,6vw,72px) 24px}
+.page-head h1{margin:10px 0 10px}
+.section{padding-block:clamp(28px,5vw,56px)}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.note{color:var(--mut);font-size:15px;margin-top:26px;max-width:var(--read)}
+
+/* ---- footer ---- */
+.site-foot{margin-top:56px;border-top:1px solid var(--line);padding:30px 0 44px;color:var(--mut);font-size:15px}
+.site-foot .wrap{display:flex;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+.site-foot nav{display:flex;gap:6px 18px;flex-wrap:wrap}
+.site-foot a{color:var(--mut);text-decoration:none}
+.site-foot a:hover{color:var(--ink)}
+.site-foot .by{display:block;margin-top:4px}
+.site-foot .by a{display:inline-block;padding:4px 0;color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.maker-links{display:flex;flex-wrap:wrap;gap:10px}
+.social-links .btn svg{flex:none}
+/* articles: the gold "যাচাই করা" line under the title links to the method page in the same colour */
+.checked a,.enc .checked a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;padding:4px 0}
+.checked a:hover,.enc .checked a:hover{color:var(--ink)}
+/* Volt Space's own social pages: "অনুসরণ করুন:" and a quiet row of icons under the copyright line, 40px tap targets */
+.site-foot .foot-social{display:flex;align-items:center;gap:2px;margin:4px 0 2px}
+.foot-social-label{margin-right:4px}
+.site-foot .foot-social a{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--mut);transition:color .15s,background .15s}
+.site-foot .foot-social a:hover,.site-foot .foot-social a:focus-visible{color:var(--ink);background:rgba(255,255,255,.06)}
+[data-theme="day"] .site-foot .foot-social a:hover,[data-theme="day"] .site-foot .foot-social a:focus-visible{background:rgba(15,23,42,.06)}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  .site-head .wrap{padding-top:8px;padding-bottom:6px}
+  .site-nav{margin:0 -12px}
+  .site-nav a{padding:6px 10px;font-size:15px}
+  .card{padding:18px}
+  .row{font-size:15px}
+}
+/* Phones and tablets: the site links fold behind one ☰ button (theme.js adds it), so the header stays one line.
+   The open menu is fully opaque: even 3% see-through let the big hero heading ghost through behind the links. */
+.nav-toggle,.home-ic{display:none}
+@media (max-width:1200px){.site-nav{gap:1px}.site-nav a{font-size:15px;padding:8px 7px}}
+@media (max-width:1050px){
+  .site-head .wrap{flex-wrap:nowrap;gap:8px;min-height:50px;padding-top:4px;padding-bottom:4px}
+  .brand{font-size:19px}
+  .brand svg{width:26px;height:26px}
+  .home-ic{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;margin-left:auto;border-radius:10px;border:1px solid var(--line2);font-size:18px;line-height:1;text-decoration:none}
+  .nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:500 20px/1 var(--sans);cursor:pointer}
+  .site-nav{display:none;position:absolute;top:100%;left:0;right:0;margin:0;padding:8px 12px 12px;flex-direction:column;align-items:stretch;gap:2px;background:#070a15;border-bottom:1px solid var(--line);box-shadow:0 16px 30px rgba(0,0,0,.45)}
+  .site-head.nav-open .site-nav{display:flex}
+  .site-nav a{padding:10px 12px;font-size:16px}
+  .site-nav .theme-btn{align-self:flex-start;margin:6px 12px 0}
+  [data-theme="day"] .site-nav{background:#f6f9ff;box-shadow:0 16px 30px rgba(15,23,42,.14)}
+}
+[data-theme="day"] body::before{background:none}
+[data-theme="day"] body::after{background:radial-gradient(900px 520px at 78% -8%,rgba(36,82,214,.11),transparent 65%),radial-gradient(700px 420px at -5% 105%,rgba(217,152,34,.10),transparent 70%),var(--bg)}
+[data-theme="day"] .site-head{background:rgba(246,249,255,.88)}
+[data-theme="day"] .site-nav a:hover{background:rgba(15,23,42,.05)}
+[data-theme="day"] .btn{background:#b57000;border-color:#b57000;color:#fff}
+[data-theme="day"] .btn:hover{color:#fff}
+[data-theme="day"] .btn.ghost{background:rgba(255,255,255,.65);color:var(--ink);border-color:var(--line2)}
+[data-theme="day"] .card{box-shadow:0 6px 24px rgba(15,23,42,.05)}
+[data-theme="day"] .art{--ink:#eef1fa;--gold:#f2c66d;--cyan:#8fe0ff;--green:#5fd39a;border-color:rgba(15,23,42,.18);box-shadow:0 4px 14px rgba(15,23,42,.08)}
+[data-theme="day"] .art .pill{background:rgba(10,15,34,.78);border-color:rgba(143,224,255,.45)}
+[data-theme="day"] .art .pill.live{border-color:rgba(95,211,154,.55)}
+[data-theme="day"] .art .pill.gold{border-color:rgba(242,198,109,.55)}
+[data-theme="day"] .mmeta span,[data-theme="day"] .meta span{background:rgba(15,23,42,.045)}
+[data-theme="day"] .epill{background:rgba(36,82,214,.09);color:#1e40af;border-color:rgba(36,82,214,.28)}
+[data-theme="day"] .epill.pl{background:rgba(180,110,0,.10);color:#8a5300;border-color:rgba(180,110,0,.28)}
+[data-theme="day"] .epill.mn{background:rgba(14,122,72,.10);color:#0b633a;border-color:rgba(14,122,72,.28)}
+[data-theme="day"] .epill.st{background:rgba(109,40,217,.10);color:#5b21b6;border-color:rgba(109,40,217,.28)}
+[data-theme="day"] .epill.cm{background:rgba(157,23,77,.10);color:#9d174d;border-color:rgba(157,23,77,.28)}
+[data-theme="day"] .epill.ev{background:rgba(194,65,12,.10);color:#9a3412;border-color:rgba(194,65,12,.28)}
+[data-theme="day"] .cbtn[aria-pressed=true]{color:#fff}
+[data-theme="day"] select,[data-theme="day"] input[type=date]{color-scheme:light}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* "কোন বাটন কী করে": a button legend under the 3D sky and the 3D Earth. Each button is drawn as it looks on the page
+   (decoration only, aria-hidden) next to a line on what it does. */
+.kb-dlg{margin:auto;padding:0;border:1px solid var(--line2);border-radius:20px;background:var(--bg2);color:var(--ink);width:min(1240px,calc(100vw - 32px));max-width:none;max-height:min(86vh,860px);font-family:var(--sans)}
+.kb-dlg[open]{display:flex;flex-direction:column}
+.kb-dlg::backdrop{background:rgba(3,5,12,.62)}
+.kb-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 14px 22px;border-bottom:1px solid var(--line)}
+.kb-head h2{font-size:clamp(20px,2.6vw,26px);margin:0}
+.kb-x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font-size:18px;cursor:pointer}
+.kb-x:hover{border-color:var(--ink)}
+.kb-body{overflow-y:auto;overscroll-behavior:contain;padding:12px 22px 24px}
+.kb-body>p{color:var(--mut);margin:0 0 4px;max-width:none}
+@media (max-width:640px){
+  .kb-dlg{width:100vw;max-height:86vh;margin:auto 0 0;border-radius:20px 20px 0 0;border-bottom:0}
+  .kb-body{padding:8px 16px 28px}
+}
+.kb-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:4px 40px;align-items:start}
+.kb h3{color:var(--gold);font-size:17px;margin:18px 0 2px}
+.kb ul{list-style:none;margin:0;padding:0}
+.kb li{display:grid;grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.kb li p{margin:0;color:var(--mut);font-size:15px;line-height:1.5}
+.kb li b{color:var(--ink)}
+.kb-ic{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kb-pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:3px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap}
+.kb-pill.on{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.kb-pill.hot{border-color:var(--gold)}
+.kb-pill.ic{width:42px;padding:0;justify-content:center}
+.kb-seg{display:inline-flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden}
+.kb-seg .kb-pill{border:0;border-radius:0}
+.kb-round{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--panel2);color:var(--ink);font-size:19px}
+.kb-dot{width:9px;height:9px;border-radius:50%;background:var(--green)}
+.kb-slider{position:relative;display:block;width:116px;height:6px;border-radius:3px;background:var(--line2)}
+.kb-slider::before{content:"";position:absolute;left:0;top:0;width:55%;height:6px;border-radius:3px;background:var(--gold)}
+.kb-slider::after{content:"";position:absolute;left:55%;top:-5px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--gold)}
+/* sky label samples sit on a patch of night sky, so they read the same in day mode */
+.kb-sky{display:inline-flex;align-items:center;gap:7px;background:#05070f;border-radius:10px;padding:4px 11px;font-weight:700;font-size:17px}

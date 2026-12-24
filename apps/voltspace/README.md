@@ -10,6 +10,8 @@ over the sky, because the engine's text renderer does not shape Bangla.
   over the engine's ground, lit by the engine's Sun and Moon. AGPL-3.0 too.
 - `sky-wait.js`, `wait.js`: the loading view, the real bright stars, Moon, Sun and
   planets drawn while the engine downloads. AGPL-3.0 too.
+- `sky-common.js`, `sky-compass.js`, `sat-media.js`, `bd1-draw.js`, `share.js`, `theme.js`,
+  `site.css`: the site's own helpers and styling that the page loads. AGPL-3.0 too.
 - The engine's own labels are turned off; the page projects each object with
   `convertFrame(..., 'VIEW', ...)` and the stereographic formula of
   `src/projections/proj_stereographic.c`, then draws text on a 2D canvas.
