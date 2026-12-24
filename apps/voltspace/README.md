@@ -8,6 +8,8 @@ over the sky, because the engine's text renderer does not shape Bangla.
 - `sky.html`: a copy of the live page. It is AGPL-3.0, like the engine.
 - `sky-scene.js`, `sky-scene-haor.js`: the rooftop and the haor that the page lays
   over the engine's ground, lit by the engine's Sun and Moon. AGPL-3.0 too.
+- `sky-wait.js`, `wait.js`: the loading view, the real bright stars, Moon, Sun and
+  planets drawn while the engine downloads. AGPL-3.0 too.
 - The engine's own labels are turned off; the page projects each object with
   `convertFrame(..., 'VIEW', ...)` and the stereographic formula of
   `src/projections/proj_stereographic.c`, then draws text on a 2D canvas.
