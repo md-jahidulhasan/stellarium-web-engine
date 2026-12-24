@@ -52,6 +52,8 @@
 .sat-zbtn{display:inline-flex;align-items:center;gap:6px;margin:0;padding:8px 14px;border-radius:999px;border:1px solid var(--gold);background:rgba(242,198,109,.14);color:var(--gold);font:600 13px/1.2 var(--sans);cursor:pointer}
 .sat-zbtn:hover,.sat-zbtn[aria-pressed=true]{background:var(--gold);color:#140e00}
 .sat-badge{display:inline-block;margin:0 16px 6px;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);background:rgba(124,156,255,.12);color:var(--ink);font:500 12px/1.35 var(--sans);max-width:calc(100% - 32px)}
+.star-pic{display:block;width:100%;height:auto;background:#070b18}
+.star-pic text{font:500 11px var(--sans);fill:#c3cce6}
 .sat-telemetry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:10px 16px 2px;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03)}
 .sat-telemetry.dso-facts{grid-template-columns:1fr;gap:8px}
 .sat-telemetry.dso-facts dd{font-weight:500;line-height:1.42}
@@ -732,6 +734,13 @@ function setup(s) {
   setTimeout(loadHint, 0);
   startScene();
   loadComets();
+  setTimeout(loadStarInfo, 1500); // the sky first
+}
+
+// ---------- cards for the named stars: a small file of texts and numbers, fetched once the sky is up ----------
+let STAR_INFO = {};
+function loadStarInfo() {
+  fetch('/assets/sky3d/stars-info.json?v=5c5da2ad').then((r) => r.json()).then((d) => { STAR_INFO = d.stars; lastKey = ''; }).catch((e) => console.warn('star cards not loaded', e));
 }
 
 // ---------- comets: the engine draws them, from /live/comets.json, which a job on our server makes once a day ----------
@@ -1135,7 +1144,11 @@ function drawLabels(rafTime = performance.now()) {
         : labels;
     for (const l of list) {
       if (l.kind !== kind || !l.obj) continue;
-      if (kind === 'star' && l !== pickedObj && !(intro && intro.l === l) && l.id !== 'Polaris' && (l.obj.getInfo('vmag') ?? 9) > maxStarMag) continue;
+      if (kind === 'star' && l !== pickedObj && !(intro && intro.l === l) && l.id !== 'Polaris' && (l.obj.getInfo('vmag') ?? 9) > maxStarMag) {
+        const v = STAR_INFO[l.id] && vec('OBSERVED', l.obj), at = v && (v[2] >= 0 || spaceView) && toScreen(vec('VIEW', l.obj), W, H);
+        if (at) planetHit.push({ l, x: at[0], y: at[1], r: 0, box: null }); // its name is not written at this zoom, but the star can be tapped
+        continue;
+      }
       const up = vec('OBSERVED', l.obj);
       if (!up) continue;
       if (far && l !== pickedObj) {
@@ -1158,7 +1171,7 @@ function drawLabels(rafTime = performance.now()) {
         ctx.beginPath(); ctx.arc(xy[0], xy[1], 5, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
       }
       const box = put(STYLE[kind], S.names === 'en' ? (kind === 'con' ? l.en.toUpperCase() : l.en) : l.bn, xy, r, up[2] < 0 ? (spaceView ? 0.62 : true) : false);
-      if ((kind === 'planet' || kind === 'dso' || far) && xy && (up[2] >= 0 || spaceView)) planetHit.push({ l, x: xy[0], y: xy[1], r, box });
+      if ((kind === 'planet' || kind === 'dso' || kind === 'star' && STAR_INFO[l.id] || far) && xy && (up[2] >= 0 || spaceView)) planetHit.push({ l, x: xy[0], y: xy[1], r, box });
     }
   }
 }
@@ -1957,7 +1970,7 @@ $('sky').addEventListener('pointerup', (e) => {
     const d = Math.hypot(h.x - e.offsetX, h.y - e.offsetY);
     const inBox = h.box && e.offsetX >= h.box[0] - 4 && e.offsetX <= h.box[0] + h.box[2] + 4 && e.offsetY >= h.box[1] - 4 && e.offsetY <= h.box[1] + h.box[3] + 4;
     const hitD = d < Math.max(h.r, 8) + 12 ? d : inBox ? Math.min(d, 14) : Infinity;
-    const score = hitD + (h.l.kind === 'dso' ? 2 : 0);
+    const score = hitD + (h.l.kind === 'dso' ? 2 : h.l.kind === 'star' ? 4 : 0); // a planet beside a star wins
     if (hitD < Infinity && score < plD) { pl = h; plD = score; }
   }
   if (pl) { pickObj(pl.l, false); return; }
@@ -2266,6 +2279,7 @@ function pickObj(l, turn = true) {
   if (PLANET_INFO[l.id]) openObjCard(l);
   else if (DSO_INFO[l.id]) openDsoCard(l, turn);
   else if (l.kind === 'probe' || l.kind === 'comet') openFarCard(l);
+  else if (l.kind === 'star' && STAR_INFO[l.id]) openStarCard(l);
   else {
     $('satMiniTxt').innerHTML = `<b>${esc(S.names === 'en' ? l.en : l.bn)}</b><span> · ${kindWord(l)}${alt <= 0 ? ' · দিগন্তের নিচে' : ''}</span>`;
     $('satMiniMore').hidden = true;
@@ -2347,15 +2361,19 @@ const FAR_PIC = {
   'COMET 1P': ['/assets/sky3d/cards/halley.jpg?v=7579a515', 'ছবি: ৮ মার্চ ১৯৮৬, NASA/W. Liller'],
 };
 const croreKm = (au) => { const c = au * AU_KM / 1e7; return `${n(c, c < 100 ? 1 : 0)} কোটি কিমি`; };
+// Where something far away is now, and when it rises and sets.
+function skyFacts(l, v) {
+  const obs = new A.Observer(S.lat, S.lon, 0), au = Math.hypot(v[0], v[1], v[2]), [az, alt] = azAlt(l.obj);
+  A.DefineStar('Star1', ((Math.atan2(v[1], v[0]) / D2R + 360) % 360) / 15, Math.asin(v[2] / au) / D2R, 1000);
+  const noon = noonOf(S.date), rise = A.SearchRiseSet('Star1', obs, +1, noon, 1), set = A.SearchRiseSet('Star1', obs, -1, noon, 1);
+  return { below: alt <= 0,
+    where: alt > 0 ? `${compass(az)} · ${n(alt / D2R)}° উঁচুতে` : `${compass(az)} · দিগন্তের নিচে`,
+    rs: rise || set ? `${rise ? `ওঠা ${t(rise.date, S.tz)}` : 'ওঠে না'} · ${set ? `ডোবা ${t(set.date, S.tz)}` : 'ডোবে না'}` : alt > 0 ? 'এখান থেকে কখনো ডোবে না' : 'এখান থেকে ওঠে না' };
+}
 function farFacts(l) {
   const v = l.obj.getInfo('radec');
   if (!v) return null;
-  const dt = at(), obs = new A.Observer(S.lat, S.lon, 0), au = Math.hypot(v[0], v[1], v[2]), [az, alt] = azAlt(l.obj);
-  A.DefineStar('Star1', ((Math.atan2(v[1], v[0]) / D2R + 360) % 360) / 15, Math.asin(v[2] / au) / D2R, 1000);
-  const noon = noonOf(S.date), rise = A.SearchRiseSet('Star1', obs, +1, noon, 1), set = A.SearchRiseSet('Star1', obs, -1, noon, 1);
-  const f = { dist: croreKm(au), below: alt <= 0,
-    where: alt > 0 ? `${compass(az)} · ${n(alt / D2R)}° উঁচুতে` : `${compass(az)} · দিগন্তের নিচে`,
-    rs: rise || set ? `${rise ? `ওঠা ${t(rise.date, S.tz)}` : 'ওঠে না'} · ${set ? `ডোবা ${t(set.date, S.tz)}` : 'ডোবে না'}` : alt > 0 ? 'সারা দিন দিগন্তের ওপরে' : 'এখান থেকে ওঠে না' };
+  const dt = at(), au = Math.hypot(v[0], v[1], v[2]), f = { ...skyFacts(l, v), dist: croreKm(au) };
   if (l.kind === 'probe') {
     const min = Math.round(au * 499.005 / 60);
     f.fourth = ['আলো যেতে লাগে', `${n(Math.floor(min / 60))} ঘণ্টা ${n(min % 60)} মিনিট`];
@@ -2393,6 +2411,44 @@ function openFarCard(l) {
   $('satMiniMore').hidden = false;
   if (phoneView()) { card.hidden = true; mini.hidden = false; } else { card.hidden = false; mini.hidden = true; }
 }
+
+// ---------- the named stars: a drawing to scale instead of a photo, since every star is only a point in a telescope ----------
+const range = (a) => a.map((x) => n(x, x < 10 && x % 1 ? 1 : 0)).join(' থেকে ');
+function starPic(i) {
+  const r = i.r[0], ball = (id, c) => `<radialGradient id="${id}"><stop offset="0" style="stop-color:color-mix(in srgb,${c} 55%,white)"/><stop offset=".55" stop-color="${c}"/><stop offset=".9" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></radialGradient>`;
+  const defs = `<defs>${ball('stB', i.color)}${ball('suB', '#fff0d2')}<radialGradient id="stG"><stop offset=".6" stop-color="${i.color}" stop-opacity=".35"/><stop offset="1" stop-color="${i.color}" stop-opacity="0"/></radialGradient></defs>`;
+  const star = (x, y, R) => `<g transform="translate(${x} ${y}) scale(1 ${i.flat || 1})"><circle r="${R * 1.35}" fill="url(#stG)"/><circle r="${R}" fill="url(#stB)"/></g>`;
+  const wide = `সূর্যের প্রায় ${range([...i.r].sort((a, b) => a - b))} গুণ চওড়া।`;
+  let body, say;
+  if (r > 160) { // beside a star this wide the Sun could not be seen, so show the two widest planet paths that would fit inside
+    const R = 80, [one, two] = [[83, 'বুধ'], [155, 'শুক্র'], [215, 'পৃথিবী'], [328, 'মঙ্গল']].filter(([suns]) => suns < r).slice(-2);
+    const path = ([suns, name], y) => { const q = R * suns / r; return `<circle cx="180" cy="100" r="${q}" fill="none" stroke="#3a1c08" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M${180 + q * .7} ${100 + q * .7}L276 ${y}" stroke="#c3cce6" stroke-width=".7"/><text x="280" y="${y + 4}">${name}${name === 'পৃথিবী' ? 'র' : 'ের'} পথ</text>`; };
+    body = star(180, 100, R) + path(two, 160) + path(one, 130);
+    say = `${wide} সূর্যের জায়গায় থাকলে ${one[1]} আর ${two[1]}ের পথও এর ভেতরে পড়ত।`;
+  } else {
+    const R = Math.min(72, 30 * r), q = R / r; // the Sun at the same scale
+    body = `${star(140, 100, R)}<circle cx="285" cy="100" r="${q}" fill="url(#suB)"/><text x="285" y="${100 + q + 18}" text-anchor="middle">সূর্য</text>`;
+    say = wide;
+  }
+  return `<svg class="star-pic" viewBox="0 0 360 200" role="img" aria-label="${esc(say)}">${defs}${body}</svg><div class="cap">আঁকা ছবি, মাপ ঠিক রেখে। ${say}</div>`;
+}
+function openStarCard(l) {
+  card.classList.remove('flip-r', 'dso-open');
+  const i = STAR_INFO[l.id], f = skyFacts(l, l.obj.getInfo('radec'));
+  $('satBody').innerHTML = `${starPic(i)}<h2 id="satTitle">${esc(S.names === 'en' ? l.en : l.bn)}</h2><span class="sat-badge">${esc(i.type)}</span>
+  <p>${esc(i.about)}</p><p>${esc(i.find)}</p>
+  <dl class="sat-telemetry">
+    <div><dt>দূরত্ব</dt><dd>${i.ly.length > 1 ? '' : 'প্রায় '}${range(i.ly)} আলোকবর্ষ</dd></div>
+    <div><dt>গায়ের তাপ</dt><dd>${i.heat.length ? '' : 'প্রায় '}${range([].concat(i.heat))}° সেলসিয়াস</dd></div>
+    <div><dt>আকাশে অবস্থান</dt><dd id="stPos">${f.where}</dd></div>
+    <div><dt>এই রাতে</dt><dd id="stRs">${f.rs}</dd></div>
+  </dl>
+  <p>যে আলো এখন দেখছেন, তা রওনা হয়েছিল ${i.ly.length > 1 ? '' : 'প্রায় '}${range(i.ly)} বছর আগে।</p>`;
+  starMini(l, f);
+  $('satMiniMore').hidden = false;
+  if (phoneView()) { card.hidden = true; mini.hidden = false; } else { card.hidden = false; mini.hidden = true; }
+}
+const starMini = (l, f) => objMini(l, { below: f.below, dist: `${range(STAR_INFO[l.id].ly)} আলোকবর্ষ` });
 
 // ---------- 25 well-known star clusters, nebulae and galaxies ----------
 // Facts: NASA Science, ESA/Hubble & ESA/Webb; naked-eye magnitude 6 limit: NASA GSFC Imagine the Universe; photos: ESA/Hubble & ESO (CC BY 4.0, see /credits/).
@@ -2647,6 +2703,12 @@ function refreshObjCard() {
     if (!f) { releaseSel(); return; } // the date has moved out of the years its place is known for
     objMini(pickedObj, f);
     if ($('fcDist')) { $('fcDist').textContent = f.dist; $('fcFourth').textContent = f.fourth[1]; $('fcPos').textContent = f.where; $('fcRs').textContent = f.rs; $('fcSee').innerHTML = f.see; }
+    return;
+  }
+  if (pickedObj.kind === 'star' && $('stPos')) {
+    const f = skyFacts(pickedObj, pickedObj.obj.getInfo('radec'));
+    starMini(pickedObj, f);
+    $('stPos').textContent = f.where; $('stRs').textContent = f.rs;
     return;
   }
   if (!PLANET_INFO[pickedObj.id]) return;
